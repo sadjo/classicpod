@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="ClassicPod — votre musique, à la molette">
+<defs>
+  <radialGradient id="ga" cx="15%" cy="0%" r="60%"><stop offset="0" stop-color="#e8612c" stop-opacity=".45"/><stop offset="1" stop-color="#e8612c" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gb" cx="85%" cy="80%" r="55%"><stop offset="0" stop-color="#3d86d8" stop-opacity=".38"/><stop offset="1" stop-color="#3d86d8" stop-opacity="0"/></radialGradient>
+  <linearGradient id="gt" gradientUnits="userSpaceOnUse" x1="345" x2="575" y1="0" y2="0"><stop offset="0" stop-color="#e8612c"/><stop offset=".45" stop-color="#f3a35b"/><stop offset="1" stop-color="#3d86d8"/></linearGradient>
+  <linearGradient id="sel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5aa0ec"/><stop offset="1" stop-color="#2d74c9"/></linearGradient>
+  <clipPath id="card"><rect width="1280" height="420" rx="28"/></clipPath>
+  <clipPath id="scr"><rect width="208" height="250" rx="10"/></clipPath>
+  <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#000" flood-opacity=".45"/></filter>
+  <style>
+    text{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+    .title{font-size:86px;font-weight:900;letter-spacing:-3px;fill:#f3f2ee}
+    .tag{font-size:40px;font-weight:800;letter-spacing:-1px}
+    .lead{font-size:19px;fill:#9a9ba6}
+    .chip{font-size:13.5px;font-weight:600;fill:#9a9ba6}
+    .pill{font-size:13px;font-weight:700;fill:#9a9ba6}
+    .row{font-size:13px;fill:#151515} .chev{font-size:14px;fill:#9a9aa0}
+    .bar{font-size:13px;font-weight:700;fill:#151515}
+    .wl{font-size:12px;font-weight:800;fill:#f1f1f1;letter-spacing:.5px}
+  </style>
+</defs>
+<g clip-path="url(#card)">
+  <rect width="1280" height="420" fill="#0a0b0f"/>
+  <rect width="1280" height="420" fill="url(#ga)"/><rect width="1280" height="420" fill="url(#gb)"/>
+  <!-- Texte -->
+  <rect x="64" y="58" width="210" height="30" rx="15" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)"/>
+  <circle cx="84" cy="73" r="4" fill="#e8612c"><animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/></circle>
+  <text x="96" y="78" class="pill">Bientôt sur l'App Store</text>
+  <text x="60" y="180" class="title">ClassicPod</text>
+  <text x="64" y="236" class="tag"><tspan fill="#f3f2ee">Votre musique, </tspan><tspan fill="url(#gt)">à la molette.</tspan></text>
+  <text x="64" y="282" class="lead">Vos serveurs de musique réunis derrière une seule molette, sur iPhone.</text>
+  <rect x="64" y="318" width="93" height="32" rx="16" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)"/><text x="111" y="339" text-anchor="middle" class="chip">Synology</text><rect x="167.2" y="318" width="101" height="32" rx="16" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)"/><text x="218" y="339" text-anchor="middle" class="chip">Navidrome</text><rect x="278.3" y="318" width="93" height="32" rx="16" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)"/><text x="325" y="339" text-anchor="middle" class="chip">Jellyfin</text><rect x="381.5" y="318" width="62" height="32" rx="16" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)"/><text x="412" y="339" text-anchor="middle" class="chip">Emby</text><rect x="453.1" y="318" width="164" height="32" rx="16" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)"/><text x="535" y="339" text-anchor="middle" class="chip">Spotify · bientôt</text>
+  <!-- iPhone -->
+  <g transform="translate(985 26) scale(.66) rotate(-9 140 280)">
+    <animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 -10;0 0" dur="6s" repeatCount="indefinite"/>
+    <g filter="url(#sh)">
+      <rect width="280" height="560" rx="48" fill="#16171c" stroke="#2a2b31" stroke-width="3"/>
+      <rect x="9" y="9" width="262" height="542" rx="40" fill="#0d0d10"/>
+      <rect x="105" y="22" width="70" height="20" rx="10" fill="#000"/>
+    </g>
+    <g transform="translate(36 56)">
+      <g clip-path="url(#scr)">
+        <rect width="208" height="250" fill="#f4f4f2"/>
+        <rect width="208" height="34" fill="#fff"/><line x1="0" x2="208" y1="34" y2="34" stroke="#e2e2e2"/>
+        <text x="12" y="23" class="bar">ClassicPod</text><text x="150" y="23" style="font-size:10px;fill:#7c7c82;font-weight:600">▶ 82 %</text>
+        <rect x="0" y="44" width="208" height="27" fill="url(#sel)">
+          <animate attributeName="y" values="44;71;98;125;152;125;98;71;44" keyTimes="0;.12;.25;.37;.5;.62;.75;.87;1" calcMode="discrete" dur="7s" repeatCount="indefinite"/>
+        </rect>
+        <text x="18" y="62" class="row">Favoris</text><text x="186" y="62" class="chev">›</text><line x1="10" x2="198" y1="70" y2="70" stroke="#e2e2e2"/><text x="18" y="89" class="row">Sur l'iPhone</text><text x="186" y="89" class="chev">›</text><line x1="10" x2="198" y1="97" y2="97" stroke="#e2e2e2"/><text x="18" y="116" class="row">Navidrome</text><text x="186" y="116" class="chev">›</text><line x1="10" x2="198" y1="124" y2="124" stroke="#e2e2e2"/><text x="18" y="143" class="row">Synology</text><text x="186" y="143" class="chev">›</text><line x1="10" x2="198" y1="151" y2="151" stroke="#e2e2e2"/><text x="18" y="170" class="row">Jellyfin</text><text x="186" y="170" class="chev">›</text><line x1="10" x2="198" y1="178" y2="178" stroke="#e2e2e2"/><text x="18" y="197" class="row">En cours</text><text x="186" y="197" class="chev">›</text><line x1="10" x2="198" y1="205" y2="205" stroke="#e2e2e2"/><text x="18" y="224" class="row">Réglages</text><text x="186" y="224" class="chev">›</text><line x1="10" x2="198" y1="232" y2="232" stroke="#e2e2e2"/>
+      </g>
+    </g>
+    <g transform="translate(140 430)">
+      <circle r="96" fill="#24252b" stroke="#34353c" stroke-width="2.5"/>
+      <circle r="34" fill="#000" stroke="#34353c" stroke-width="2.5"/>
+      <text y="-62" text-anchor="middle" class="wl">MENU</text><text y="72" text-anchor="middle" class="wl">▶❚❚</text>
+      <text x="-70" y="5" text-anchor="middle" class="wl">◀◀</text><text x="70" y="5" text-anchor="middle" class="wl">▶▶</text>
+      <circle r="5" cx="66" fill="#e8612c" opacity=".9"><animateTransform attributeName="transform" type="rotate" values="0;360" dur="7s" repeatCount="indefinite"/></circle>
+    </g>
+  </g>
+</g>
+</svg>

@@ -40,7 +40,7 @@ struct MenuIconView: View {
             var p = Path()
             for i in 0..<10 {
                 let r: CGFloat = i % 2 == 0 ? 9.5 : 4
-                let a = Double(i) * .pi / 5 - .pi / 2
+                let a = CGFloat(Double(i) * .pi / 5 - .pi / 2)
                 let pt = CGPoint(x: 12 + r * cos(a), y: 12.8 + r * sin(a))
                 i == 0 ? p.move(to: pt) : p.addLine(to: pt)
             }
@@ -78,7 +78,7 @@ struct MenuIconView: View {
             var g = Path()
             let teeth = 8
             for i in 0..<(teeth * 4) {
-                let a = Double(i) * 2 * .pi / Double(teeth * 4) - .pi / 2
+                let a = CGFloat(Double(i) * 2 * .pi / Double(teeth * 4) - .pi / 2)
                 let r: CGFloat = (i % 4 == 1 || i % 4 == 2) ? 10 : 7.6
                 let pt = CGPoint(x: 12 + r * cos(a), y: 12 + r * sin(a))
                 i == 0 ? g.move(to: pt) : g.addLine(to: pt)

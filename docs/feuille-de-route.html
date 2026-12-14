@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClassicPod — feuille de route</title>
+<meta name="description" content="Ce qui arrive dans ClassicPod : Spotify, Apple Music, paysage, personnalisation, widgets, import de votre musique.">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<style>
+.intro{color:var(--muted);font-size:18px;max-width:640px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 10px}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.02em;padding:4px 10px;border-radius:99px;border:1px solid var(--card-b);background:var(--card)}
+.st i{width:7px;height:7px;border-radius:50%}
+.st.test i{background:#22c55e;box-shadow:0 0 10px #22c55e}.st.etude i{background:#f59e0b}.st.prevu i{background:var(--accent2)}
+.tl{position:relative;margin-top:40px;padding-left:34px}
+.tl::before{content:"";position:absolute;left:11px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent2));opacity:.5;border-radius:2px}
+.it{position:relative;margin-bottom:26px;padding:26px 26px 22px;border-radius:22px;background:var(--card);border:1px solid var(--card-b);
+  backdrop-filter:blur(10px);opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+.it.in{opacity:1;transform:none}
+.it::before{content:"";position:absolute;left:-29px;top:32px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.it header{all:unset;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;flex:none;background:linear-gradient(140deg,var(--accent),#f3a35b);box-shadow:0 10px 24px -8px var(--glow1)}
+.ico.b{background:linear-gradient(140deg,var(--accent2),#7fb3ef);box-shadow:0 10px 24px -8px var(--glow2)}
+.ico svg{width:24px;height:24px}
+.it h3{margin:0;font-size:22px;flex:1;min-width:180px}
+.it p{margin:8px 0}
+.it ul{margin:8px 0}
+.cta{margin-top:40px;padding:28px;border-radius:24px;text-align:center;background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 18%,var(--bg2)),var(--bg2) 55%,color-mix(in srgb,var(--accent2) 18%,var(--bg2)));border:1px solid var(--card-b)}
+.cta a.btn{display:inline-block;margin-top:12px;padding:12px 20px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700}
+.cta a.btn:hover{text-decoration:none;opacity:.9}
+@media(prefers-reduced-motion:reduce){.it{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="./"><span class="wheel"></span>ClassicPod</a>
+  <nav><a href="./">Accueil</a><a href="documentation.html">Mode d'emploi</a><a href="feuille-de-route.html">Feuille de route</a><a href="assistance.html">Assistance</a><a href="confidentialite.html">Confidentialité</a><a href="https://github.com/sadjo/classicpod">GitHub</a></nav>
+</header>
+<main>
+  <h2>Feuille de route</h2>
+  <p class="intro">Ce qui arrive dans ClassicPod. Les priorités évoluent selon vos retours : chaque idée compte.</p>
+  <div class="legend"><span class="st test"><i></i>En test</span><span class="st etude"><i></i>À l'étude</span><span class="st prevu"><i></i>Prévu</span></div>
+
+  <div class="tl">
+    <article class="it" id="spotify">
+      <header><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M7.5 10c3-1 6-1 9 .5M8 13c2.5-.7 5-.6 7.5.5M8.5 16c2-.5 4-.4 6 .4"/></svg></span>
+        <h3>Spotify</h3><span class="st test"><i></i>En test · en attente de Spotify</span></header>
+      <p>La connexion Spotify est déjà écrite et fonctionne : votre bibliothèque Spotify (titres likés, albums, artistes,
+        playlists) dans les menus de la molette, et l'app Spotify officielle qui joue la musique, pilotée par ClassicPod.</p>
+      <p>Si l'app Spotify est fermée, ClassicPod la réveille, lance la lecture et vous ramène automatiquement ; « En cours »
+        suit ensuite Spotify en temps réel et la molette commande lecture, pause, titres et position.</p>
+      <p>Spotify limite les nouvelles apps à quelques comptes de test tant qu'il n'a pas accordé son accès étendu. Dès cet
+        accord, Spotify sera activé par une mise à jour. Compte Spotify Premium et app Spotify requis.</p>
+    </article>
+
+    <article class="it" id="apple-music">
+      <header><span class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span>
+        <h3>Apple Music</h3><span class="st etude"><i></i>À l'étude</span></header>
+      <p>Une connexion Apple Music sur le même modèle que les autres : votre bibliothèque (albums, artistes, playlists,
+        titres ajoutés) dans le carrousel et les menus, et la recherche dans le catalogue.</p>
+      <p>La lecture passerait par le lecteur officiel d'Apple (MusicKit), avec l'autorisation que vous donnez une fois.
+        Un abonnement Apple Music sera nécessaire pour écouter le catalogue.</p>
+    </article>
+
+    <article class="it" id="paysage">
+      <header><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="6" width="19" height="12" rx="3"/><circle cx="16.5" cy="12" r="3"/><path d="M5.5 9.5h6M5.5 12h5M5.5 14.5h6"/></svg></span>
+        <h3>Affichage en paysage</h3><span class="st prevu"><i></i>Prévu</span></header>
+      <p>Tourner l'iPhone ouvrira un mode paysage pensé pour la molette. En parcourant les albums : un grand carrousel de
+        pochettes plein écran, à faire défiler à la molette ou au doigt. En lecture : la pochette et les informations à
+        gauche, la molette à droite, à portée de pouce.</p>
+      <p>Idéal posé sur un bureau, dans un support ou sur la table de nuit.</p>
+    </article>
+
+    <article class="it" id="personnalisation">
+      <header><span class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/><path d="M12 21a3 3 0 0 1 0-6h1.5"/></svg></span>
+        <h3>Plus de personnalisation</h3><span class="st prevu"><i></i>Prévu</span></header>
+      <ul>
+        <li><b>Icône de l'app</b> : plusieurs icônes au choix (molette noire, blanche, couleurs), changées depuis les réglages.</li>
+        <li><b>Corps de l'appareil</b> : finitions et matières (noir, blanc, aluminium, couleurs vives, translucide).</li>
+        <li><b>Molette</b> : couleur, matière et taille des boutons, indépendamment du corps.</li>
+        <li><b>Couleurs et thèmes</b> : des thèmes complets prêts à l'emploi (rétro, nuit, pastel…) et vos propres thèmes,
+          composés à partir de l'écran, du corps, de la molette et de la sélection.</li>
+      </ul>
+    </article>
+
+    <article class="it" id="widgets">
+      <header><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/></svg></span>
+        <h3>Widgets iOS</h3><span class="st prevu"><i></i>Prévu</span></header>
+      <p>Votre musique sans ouvrir l'app :</p>
+      <ul>
+        <li><b>En cours</b> sur l'écran d'accueil : la pochette, le titre et les boutons lecture / pause, précédent et suivant ;</li>
+        <li><b>Favoris</b> : vos albums et playlists préférés, lancés d'un toucher ;</li>
+        <li><b>Écran verrouillé</b> : un widget compact avec le titre en cours.</li>
+      </ul>
+    </article>
+
+    <article class="it" id="import">
+      <header><span class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 7v7m0 0-3-3m3 3 3-3"/></svg></span>
+        <h3>Votre musique sur l'iPhone</h3><span class="st prevu"><i></i>Prévu</span></header>
+      <p>Une nouvelle connexion « Sur l'iPhone » pour écouter vos propres fichiers, sans serveur :</p>
+      <ul>
+        <li><b>Import depuis l'app Fichiers</b> (iCloud Drive, clé USB, autres apps) ou par le partage d'iOS ;</li>
+        <li><b>Interface web d'import</b> : depuis votre ordinateur, sur le même Wi-Fi, ouvrez l'adresse affichée par
+          ClassicPod et glissez-déposez vos morceaux et vos dossiers ;</li>
+        <li>titres, artistes, albums et pochettes lus dans les fichiers (MP3, AAC, ALAC, FLAC…) et rangés comme pour les
+          autres connexions : carrousel, favoris, molette.</li>
+      </ul>
+    </article>
+  </div>
+
+  <div class="cta">
+    <h3 style="margin:0">Une idée, un besoin ?</h3>
+    <p style="margin:6px 0 0">Proposez une évolution ou soutenez celles de la liste.</p>
+    <a class="btn" href="https://github.com/sadjo/classicpod/issues/new/choose">Proposer une évolution</a>
+    <p style="margin-top:12px;font-size:14px">ou depuis l'app : <b>Réglages → Aide → Proposer une évolution</b> · <a href="assistance.html">Assistance</a></p>
+  </div>
+</main>
+<footer>© 2026 sadjo — ClassicPod n'est affilié ni à Apple, ni à Synology, ni à Spotify, ni aux projets Subsonic, Navidrome, Jellyfin ou Emby.</footer>
+<script>
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), {threshold:.12});
+document.querySelectorAll('.it').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

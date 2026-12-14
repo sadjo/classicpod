@@ -1,11 +1,9 @@
-<p align="center">
-  <img src="docs/img/icone.png" width="120" alt="Icône de ClassicPod : une molette">
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/banniere-sombre.svg">
+  <img src="docs/img/banniere-clair.svg" width="100%" alt="ClassicPod — votre musique, à la molette : un iPhone avec l'interface à molette de ClassicPod">
+</picture>
 
-<h1 align="center">ClassicPod</h1>
-
 <p align="center">
-  <b>Votre musique, à la molette.</b><br>
   Un lecteur pour iPhone qui réunit vos bibliothèques musicales dans une seule interface,<br>
   avec la molette et les gestes des baladeurs d'autrefois.
 </p>
@@ -14,6 +12,7 @@
   <a href="https://sadjo.github.io/classicpod/">Site</a> ·
   <a href="https://sadjo.github.io/classicpod/documentation.html">Mode d'emploi</a> ·
   <a href="https://sadjo.github.io/classicpod/assistance.html">Assistance</a> ·
+  <a href="ROADMAP.md">Feuille de route</a> ·
   <a href="https://github.com/sadjo/classicpod/issues/new/choose">Signaler un bug ou une idée</a>
 </p>
 
@@ -66,6 +65,11 @@ Voir la [politique de confidentialité](https://sadjo.github.io/classicpod/confi
 - Dans l'app : **Réglages → Aide**, avec l'envoi d'un signalement accompagné d'un diagnostic (sans identifiant).
 - La page [Assistance](https://sadjo.github.io/classicpod/assistance.html).
 - Les [tickets](https://github.com/sadjo/classicpod/issues/new/choose) : « Signaler un bug » ou « Proposer une évolution ».
+
+## Bientôt
+
+Spotify, Apple Music, l'affichage en paysage, plus de personnalisation, des widgets et l'import de votre propre
+musique : voir la **[feuille de route](ROADMAP.md)** et celle du [site](https://sadjo.github.io/classicpod/feuille-de-route.html).
 
 ## Pour les curieux et les développeurs
 
