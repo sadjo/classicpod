@@ -35,6 +35,8 @@ final class Player {
     /// File dans l'ordre d'origine (pour revenir de l'aléatoire).
     private var original: [Track] = []
     var errorMessage: String?
+    /// Délai avant le passage automatique au titre suivant (affiché sous le message).
+    var skipDelay = 3
 
     var current: Track? { queue[safe: index] }
     var volume: Float { systemVolume.value }
@@ -329,7 +331,10 @@ final class Player {
                 // Fichier illisible ou refusé par le serveur.
                 self.itemObservation = item.observe(\.status, options: [.new]) { [weak self] it, _ in
                     guard it.status == .failed else { return }
-                    let msg = it.error?.localizedDescription ?? "fichier illisible"
+                    // AVFoundation enveloppe l'erreur du flux (ex. refus du CDN Deezer) : on montre celle d'origine.
+                    let ns = it.error as NSError?
+                    let under = ns?.userInfo[NSUnderlyingErrorKey] as? NSError
+                    let msg = (under?.domain == "Deezer" ? under : ns)?.localizedDescription ?? "fichier illisible"
                     Task { @MainActor in self?.failed(msg) }
                 }
                 if position > 0 { await self.player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
@@ -342,6 +347,9 @@ final class Player {
                 self.coverURL = await self.coverFor(song)
                 self.updateNowPlaying()
                 await self.loadArtwork()
+            } catch SourceError.unavailable(let m) {
+                if Task.isCancelled { return }
+                self.failed(m, skipAfter: 1)                   // jamais lisible ici : on passe vite au suivant
             } catch {
                 if Task.isCancelled { return }
                 self.failed(error.localizedDescription)
@@ -372,7 +380,7 @@ final class Player {
     }
 
     /// Titre indisponible : message, puis titre suivant dans 3 s (bouton central : réessayer).
-    func failed(_ msg: String) {
+    func failed(_ msg: String, skipAfter: Int = 3) {
         guard let t = current else { return }
         startWatch?.cancel()
         player.pause(); isPlaying = false; audible = false; buffering = false
@@ -380,10 +388,10 @@ final class Player {
         errorMessage = "Titre indisponible" + (name.isEmpty ? "" : " (\(name))") + " : \(msg)"
         // Spotify : pas de passage automatique au titre suivant (le problème vient de l'app Spotify, pas du titre).
         guard index + 1 < queue.count || repeatMode != .off, !remoteRetryOnReturn, remoteFor(t) == nil else { return }
-        pendingSkip = true
+        pendingSkip = true; skipDelay = skipAfter
         skipTask?.cancel()
         skipTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(skipAfter))
             guard let self, !Task.isCancelled, self.pendingSkip else { return }
             self.pendingSkip = false
             self.next()

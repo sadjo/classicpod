@@ -36,10 +36,14 @@ extension AppModel {
                 items.append(MenuItem(title: "↓ \(d.displayTitle)", subtitle: "téléchargement · encore \(offline.pendingCount) titre(s)",
                                       detail: offline.progress > 0 ? "\(Int(offline.progress * 100)) %" : nil))
             } else if offline.pendingCount > 0 {
-                let failed = offline.failed.count
+                let failed = offline.failures.count
                 items.append(MenuItem(title: "\(offline.pendingCount) titre(s) en attente",
                                       subtitle: offline.pausedReason ?? (failed > 0 ? "\(failed) en échec · appui court : réessayer" : nil),
                                       action: { [unowned self] in offline.resume(retryFailed: true); top.refresh() }))
+            }
+            if !offline.failures.isEmpty {
+                items.append(MenuItem(title: "Échecs", subtitle: "raison de chaque échec", detail: "\(offline.failures.count)",
+                                      chevron: true, action: { [unowned self] in push(offlineFailuresScreen()) }))
             }
             if !tracks.isEmpty {
                 items.append(MenuItem(title: "⤮ Aléatoire", detail: "\(tracks.count)",
@@ -69,6 +73,24 @@ extension AppModel {
                 ] })
             }))
             return items
+        }
+    }
+
+    /// Titres en échec, avec la raison donnée par le service (début en sous-titre, texte complet à l'appui).
+    func offlineFailuresScreen() -> Screen {
+        Screen("Échecs") { [unowned self] in
+            let list = offline.failures
+            guard !list.isEmpty else { return [MenuItem(title: "Plus aucun échec")] }
+            return [MenuItem(title: "Tout réessayer", detail: "\(list.count)", action: { [unowned self] in
+                offline.resume(retryFailed: true); pop()
+            })] + list.map { f in
+                MenuItem(title: f.track.displayTitle, subtitle: f.reason, chevron: true, action: { [unowned self] in
+                    // Raison complète (la ligne n'en montre que le début).
+                    push(guideScreen("Échec", [GuidePage(symbol: "exclamationmark.triangle", title: f.track.displayTitle,
+                                                         lines: [f.track.artist, f.reason].filter { !$0.isEmpty })],
+                                     finishLabel: "Retour") { [unowned self] in pop() })
+                })
+            }
         }
     }
 

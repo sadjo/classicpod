@@ -514,6 +514,22 @@ struct NowPlayingView: View {
                         .offset(x: -side * 0.22)
                     }
                     .frame(width: side * 1.52, height: side)
+                    // Titre indisponible : message sur la pochette (en bas de l'écran, il sortait du cadre).
+                    .overlay(alignment: .bottom) {
+                        if let e = p.errorMessage {
+                            VStack(spacing: 3) {
+                                Text(e).font(.system(size: 12 * theme.scale, weight: .semibold)).foregroundStyle(.red)
+                                    .lineLimit(5).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                                Text(p.pendingSkip ? "appui central : réessayer · titre suivant dans \(p.skipDelay) s" : "appui central : réessayer")
+                                    .font(.system(size: 10 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                            .padding(.horizontal, 10).padding(.vertical, 7)
+                            .frame(width: min(g.size.width - 32, side * 1.6))
+                            .background(theme.screenBackground.opacity(0.94), in: RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.red.opacity(0.5), lineWidth: 1))
+                            .padding(.bottom, 6)
+                        }
+                    }
                     .offset(x: coverDrag)
                     .contentShape(Rectangle())
                     // Toucher la pochette ou le disque : lecture / pause. Glisser à gauche : suivant ; à droite : précédent.
@@ -576,13 +592,7 @@ struct NowPlayingView: View {
                             }
                     }
                     .padding(.horizontal, NowPlayingView.barInset)   // alignés sur les bords de la barre de volume
-                    if let e = p.errorMessage {
-                        VStack(spacing: 1) {
-                            Text(e).font(.caption).foregroundStyle(.red).lineLimit(2).multilineTextAlignment(.center)
-                            Text(p.pendingSkip ? "appui central : réessayer · titre suivant dans 3 s" : "appui central : réessayer")
-                                .font(.caption2).foregroundStyle(theme.muted)
-                        }
-                    } else if p.buffering {
+                    if p.errorMessage == nil, p.buffering {
                         HStack(spacing: 6) { ProgressView().controlSize(.mini); Text("Chargement…") }
                             .font(.caption).foregroundStyle(theme.muted)
                     }

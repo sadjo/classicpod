@@ -105,7 +105,22 @@ jobs:
             > icone/Assets.xcassets/AppIcon.appiconset/Contents.json
           xcrun actool icone/Assets.xcassets --compile "$APP" --platform iphoneos --minimum-deployment-target 17.0 \
             --target-device iphone --app-icon AppIcon --output-partial-info-plist icone/info.plist
-          /usr/libexec/PlistBuddy -c "Merge icone/info.plist" "$APP/Info.plist"
+          # Références explicites aux icônes (la fusion n'écrase pas les clés déjà posées par xtool) ; app iPhone seulement.
+          for k in CFBundleIcons CFBundleIcons~ipad CFBundleIconFile CFBundleIconFiles UIDeviceFamily; do
+            /usr/libexec/PlistBuddy -c "Delete :$k" "$PL" 2>/dev/null || true
+          done
+          rm -f "$APP/AppIcon.png" "$APP"/AppIcon76x76*~ipad.png
+          /usr/libexec/PlistBuddy \
+            -c "Add :CFBundleIcons dict" -c "Add :CFBundleIcons:CFBundlePrimaryIcon dict" \
+            -c "Add :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName string AppIcon" \
+            -c "Add :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconFiles array" \
+            -c "Add :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconFiles:0 string AppIcon60x60" \
+            -c "Add :UIDeviceFamily array" -c "Add :UIDeviceFamily:0 integer 1" "$PL"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIconName AppIcon" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string AppIcon" "$PL"
+          ls -la "$APP" | grep -iE "icon|car"; sips -g pixelWidth -g pixelHeight "$APP/AppIcon60x60@2x.png"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons" -c "Print :UIDeviceFamily" "$PL"
+          # Fichiers en lecture seule (kit Spotify) : Apple exige des droits d'écriture pour le propriétaire.
+          chmod -R u+w "$APP"
           cp appstore.mobileprovision "$APP/embedded.mobileprovision"
           security cms -D -i appstore.mobileprovision > profil.plist
           /usr/libexec/PlistBuddy -x -c "Print :Entitlements" profil.plist > entitlements.plist

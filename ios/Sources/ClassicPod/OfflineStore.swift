@@ -2,6 +2,7 @@
 import ClassicPodCore
 import Foundation
 import Observation
+import os
 import UIKit
 
 /// « Sur l'iPhone » : titres gardés pour l'écoute hors ligne (Application Support/HorsLigne, hors sauvegarde iCloud).
@@ -23,6 +24,8 @@ final class OfflineStore {
 
     /// Adresse du flux à télécharger (fournie par l'app : connexion du titre, qualité hors ligne).
     @ObservationIgnored var fetch: (Track) async throws -> StreamSource = { _ in throw SourceError.unsupported }
+    /// Titre d'un service qui n'aime pas les rafales (Deezer) : petite pause après son téléchargement.
+    @ObservationIgnored var needsPause: (Track) -> Bool = { _ in false }
     /// Raison d'attendre (nil = on peut télécharger).
     @ObservationIgnored var blocker: () -> String? = { nil }
     /// Prévenu à chaque changement visible (rafraîchissement des menus).
@@ -103,6 +106,7 @@ final class OfflineStore {
     }
 
     private func run() async {
+        var limited = 0                                    // « trop de demandes » de suite
         while !Task.isCancelled {
             guard let t = index.pending.first(where: { failed[$0.id.key] == nil }) else { pausedReason = nil; return }
             if let why = blocker() { pausedReason = why; onChange(); return }
@@ -110,6 +114,7 @@ final class OfflineStore {
             downloading = t; progress = 0; onChange()
             // Quelques minutes de plus si l'app passe en arrière-plan pendant le téléchargement.
             let bg = UIApplication.shared.beginBackgroundTask(withName: "classicpod-hors-ligne")
+            var wait: Duration = needsPause(t) ? .seconds(1) : .zero   // pause entre deux titres Deezer seulement
             do {
                 let (name, size) = try await download(t)
                 if index.isWanted(t.id) {
@@ -117,18 +122,39 @@ final class OfflineStore {
                 } else {
                     delete([name])                         // retiré pendant le téléchargement
                 }
-                doneInRun += 1
+                doneInRun += 1; limited = 0
             } catch is CancellationError {
                 UIApplication.shared.endBackgroundTask(bg); return
             } catch SourceError.unsupported {
                 index.drop(t.id)                           // format non téléchargeable (Spotify)
+            } catch SourceError.unavailable(let m) {
+                index.drop(t.id)                           // jamais téléchargeable (MP3 importé dans Deezer)
+                log.notice("\(t.displayTitle, privacy: .public) retiré : \(m, privacy: .public)")
+                wait = .zero
+            } catch SourceError.rateLimited where limited < 3 {
+                // Le service ralentit : on attend (1, 2 puis 4 min) et on reprend le même titre.
+                limited += 1
+                let minutes = 1 << (limited - 1)
+                log.notice("\(t.displayTitle, privacy: .public) : trop de demandes, pause \(minutes) min")
+                pausedReason = "le service limite les téléchargements : reprise dans \(minutes) min"
+                wait = .seconds(60 * minutes)
             } catch {
                 failed[t.id.key] = error.localizedDescription
+                log.error("\(t.displayTitle, privacy: .public) (\(t.id.key, privacy: .public)) : \(error.localizedDescription, privacy: .public)")
             }
             UIApplication.shared.endBackgroundTask(bg)
+            downloading = nil
             save(); onChange()
+            do { try await Task.sleep(for: wait) } catch { return }
         }
     }
+
+    /// Titres en échec (encore voulus) avec la raison.
+    var failures: [(track: Track, reason: String)] {
+        index.pending.compactMap { t in failed[t.id.key].map { (t, $0) } }
+    }
+
+    @ObservationIgnored private let log = Logger(subsystem: "me.sadjo.classicpod", category: "hors-ligne")
 
     /// Télécharge un titre ; renvoie le nom du fichier et sa taille.
     private func download(_ t: Track) async throws -> (String, Int64) {

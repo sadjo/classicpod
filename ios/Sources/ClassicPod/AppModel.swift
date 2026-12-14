@@ -150,6 +150,7 @@ final class AppModel {
             do { return try await c.source.stream(t, quality: self.settings.offlineQuality) }
             catch SourceError.needsLogin { self.sessionLost(c); throw SourceError.needsLogin }
         }
+        offline.needsPause = { [weak self] t in self?.connection(t.id.source)?.kind == .deezer }
         offline.blocker = { [weak self] in
             guard let self else { return nil }
             if !self.network.online { return "en attente du réseau" }

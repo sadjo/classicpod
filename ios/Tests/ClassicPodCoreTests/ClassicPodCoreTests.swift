@@ -222,7 +222,8 @@ import FoundationNetworking
         let u = SpotifyAuth.authorizeURL(clientID: "0123456789abcdef0123456789abcdef", challenge: "défi", state: "e1")
         let q = Dictionary(uniqueKeysWithValues: (URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
         #expect(u.host == "accounts.spotify.com" && q["response_type"] == "code" && q["code_challenge_method"] == "S256")
-        #expect(q["redirect_uri"] == "classicpod://spotify" && q["state"] == "e1" && (q["scope"] ?? "").contains("user-modify-playback-state"))
+        // Adresse de retour propre à l'édition (classicpod:// ou classicpod-perso://, pour les deux apps côte à côte).
+        #expect(q["redirect_uri"] == SpotifyAuth.appScheme + "://spotify" && SpotifyAuth.appScheme.hasPrefix("classicpod") && q["state"] == "e1" && (q["scope"] ?? "").contains("user-modify-playback-state"))
     }
     @Test func titreEtAlbum() throws {
         let json = #"{"id":"t1","name":"Get Lucky","duration_ms":369000,"track_number":8,"disc_number":1,"artists":[{"name":"Daft Punk"},{"name":"Pharrell Williams"}],"album":{"id":"a1","name":"Random Access Memories","release_date":"2013-05-17","images":[{"url":"https://i/640","width":640},{"url":"https://i/300","width":300}],"artists":[{"name":"Daft Punk"}]}}"#

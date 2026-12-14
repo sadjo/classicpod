@@ -164,6 +164,10 @@ public enum SourceError: Error, LocalizedError, Equatable, Sendable {
     case timeout
     /// Le serveur répond mais échoue (HTTP 5xx…).
     case server(Int)
+    /// Trop de demandes : le service ralentit le client (HTTP 429).
+    case rateLimited
+    /// Titre jamais lisible par l'app (ex. MP3 importé dans Deezer) : on le saute sans attendre, sans le télécharger.
+    case unavailable(String)
 
     public var errorDescription: String? {
         switch self {
@@ -173,6 +177,8 @@ public enum SourceError: Error, LocalizedError, Equatable, Sendable {
         case .unreachable(let m): "Serveur injoignable" + (m.isEmpty ? "." : " (\(m)).")
         case .timeout: "Le serveur ne répond pas à temps."
         case .server(let c): "Erreur du serveur (HTTP \(c))."
+        case .rateLimited: "Trop de demandes : le service ralentit (HTTP 429)."
+        case .unavailable(let m): m
         }
     }
 
@@ -200,6 +206,7 @@ public enum SourceError: Error, LocalizedError, Equatable, Sendable {
         switch code {
         case 200..<300: nil
         case 401, 403: .needsLogin
+        case 429: .rateLimited
         case 500...: .server(code)
         default: .message("Réponse inattendue du serveur (HTTP \(code)).")
         }
