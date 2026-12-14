@@ -7,7 +7,7 @@
 #     APPSTORE_PROFILE         profil de provisionnement « App Store » de l'app, encodé en base64
 #     ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8   clé d'API App Store Connect (rôle « App Manager »), .p8 en base64
 #   Variables du dépôt : APPSTORE_ENABLED = true (le travail est ignoré tant qu'elle n'est pas définie) ;
-#     SPOTIFY_CLIENT_ID = Client ID de l'app Spotify de l'éditeur (connexion Spotify sans saisie).
+#   Secret SPOTIFY_CLIENT_ID = Client ID de l'app Spotify de l'éditeur (connexion Spotify sans saisie).
 #
 # Étapes : tests → compilation Release avec xtool → signature « Apple Distribution » + profil App Store → envoi
 # à App Store Connect. La soumission à la relecture se fait ensuite dans App Store Connect (ou par une étape à ajouter).
@@ -40,8 +40,8 @@ jobs:
           V="${GITHUB_REF_NAME#v}"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $V" ios/Resources/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" ios/Resources/Info.plist
-          # Client ID de l'app Spotify de l'éditeur (variable du dépôt, pas un secret : aucune saisie dans l'app).
-          /usr/libexec/PlistBuddy -c "Set :ClassicPodSpotifyClientID ${{ vars.SPOTIFY_CLIENT_ID }}" ios/Resources/Info.plist
+          # Client ID de l'app Spotify de l'éditeur (secret du dépôt : aucune saisie dans l'app).
+          /usr/libexec/PlistBuddy -c "Set :ClassicPodSpotifyClientID ${{ secrets.SPOTIFY_CLIENT_ID }}" ios/Resources/Info.plist
 
       - name: Certificat et profil de distribution
         run: |
