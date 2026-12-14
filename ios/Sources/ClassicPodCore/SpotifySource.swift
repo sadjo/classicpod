@@ -44,12 +44,12 @@ public actor SpotifyAuth {
     /// Échange le code de retour contre les jetons ; renvoie le jeton de rafraîchissement.
     public static func exchange(code: String, verifier: String, clientID: String, session: URLSession = .shared) async throws -> String {
         let j = try await tokenRequest(["grant_type": "authorization_code", "code": code, "redirect_uri": redirectURI,
-                                        "client_id": clientID, "code_verifier": verifier], session)
+                                        "client_id": clientID, "code_verifier": verifier], session).d
         guard let r = j["refresh_token"] as? String else { throw SourceError.message("Spotify n'a pas renvoyé de jeton.") }
         return r
     }
 
-    static func tokenRequest(_ form: [String: String], _ session: URLSession) async throws -> [String: Any] {
+    static func tokenRequest(_ form: [String: String], _ session: URLSession) async throws -> JSON {
         var req = URLRequest(url: URL(string: "https://accounts.spotify.com/api/token")!)
         req.httpMethod = "POST"; req.timeoutInterval = 12
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
@@ -66,13 +66,13 @@ public actor SpotifyAuth {
             throw SourceError.needsLogin
         }
         if let e = SourceError.http(code) { throw e }
-        return j
+        return JSON(j)       // enveloppe Sendable (Swift 6.1 refuse un [String: Any] entre contextes)
     }
 
     /// Jeton d'accès valide (renouvelé une minute avant son expiration).
     public func token() async throws -> String {
         if let access, Date() < expiry.addingTimeInterval(-60) { return access }
-        let j = try await Self.tokenRequest(["grant_type": "refresh_token", "refresh_token": refreshToken, "client_id": clientID], session)
+        let j = try await Self.tokenRequest(["grant_type": "refresh_token", "refresh_token": refreshToken, "client_id": clientID], session).d
         guard let a = j["access_token"] as? String else { throw SourceError.needsLogin }
         access = a
         expiry = Date().addingTimeInterval(Double(int(j["expires_in"]) ?? 3600))
