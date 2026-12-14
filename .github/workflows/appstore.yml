@@ -29,15 +29,24 @@ jobs:
   publier:
     needs: tests
     if: ${{ vars.APPSTORE_ENABLED == 'true' }}
-    runs-on: macos-15
+    runs-on: macos-26
     env:
       KEYCHAIN: build.keychain
     steps:
       - uses: actions/checkout@v4
 
+      - name: Xcode le plus récent (SDK iOS exigé par l'App Store)
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+          xcrun -sdk iphoneos -show-sdk-path
+
       - name: Numéro de version (étiquette vX.Y.Z)
         run: |
           V="${GITHUB_REF_NAME#v}"
+          # Lancement à la main (sans étiquette) : version de l'Info.plist conservée.
+          [[ "$V" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || V=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" ios/Resources/Info.plist)
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $V" ios/Resources/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" ios/Resources/Info.plist
           # Client ID de l'app Spotify de l'éditeur (secret du dépôt : aucune saisie dans l'app).
@@ -60,6 +69,7 @@ jobs:
         run: |
           brew install xtool-org/tap/xtool || { echo "Installer xtool : voir https://github.com/xtool-org/xtool"; exit 1; }
           cd ios && xtool dev build --configuration release
+          ls -la xtool
 
       - name: Signature App Store et archive .ipa
         run: |
