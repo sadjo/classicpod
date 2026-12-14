@@ -21,7 +21,7 @@
 
 ## Pourquoi ClassicPod ?
 
-Votre musique est éparpillée : un NAS à la maison, un serveur Navidrome ou Jellyfin, un compte Spotify…
+Votre musique est éparpillée : un NAS à la maison, un serveur Navidrome ou Jellyfin…
 ClassicPod les rassemble derrière **une seule molette** : on tourne pour parcourir, on appuie pour écouter.
 Pas de compte à créer, pas de publicité, aucune donnée collectée.
 
@@ -32,7 +32,7 @@ Pas de compte à créer, pas de publicité, aucune donnée collectée.
 | **Synology Audio Station** | Toute la bibliothèque de votre NAS, notes, playlists (double authentification prise en charge) |
 | **Subsonic / OpenSubsonic** | Navidrome, Airsonic, Gonic, Ampache… |
 | **Jellyfin / Emby** | Votre serveur multimédia |
-| **Spotify** | Votre bibliothèque, lue par l'app Spotify et pilotée depuis ClassicPod (compte Premium) |
+| **Spotify** | *Bientôt* : votre bibliothèque, lue par l'app Spotify et pilotée depuis ClassicPod (compte Premium) |
 
 Plusieurs connexions, même du même type, et l'ordre de votre choix dans le menu principal.
 
@@ -57,7 +57,7 @@ Le [mode d'emploi](https://sadjo.github.io/classicpod/documentation.html) détai
 
 ## Vos données restent chez vous
 
-ClassicPod parle directement à vos serveurs et à Spotify, depuis l'iPhone. Les mots de passe et jetons sont gardés dans
+ClassicPod parle directement à vos serveurs, depuis l'iPhone. Les mots de passe et jetons sont gardés dans
 le trousseau d'iOS ; rien ne transite par un serveur de l'éditeur.
 Voir la [politique de confidentialité](https://sadjo.github.io/classicpod/confidentialite.html).
 

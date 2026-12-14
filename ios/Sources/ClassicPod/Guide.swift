@@ -43,7 +43,7 @@ extension AppModel {
     }
 
     var onboardingPages: [GuidePage] {
-        var services = "Synology Audio Station, Subsonic / Navidrome, Jellyfin / Emby et Spotify"
+        var services = "Synology Audio Station, Subsonic / Navidrome et Jellyfin / Emby"
         return [
             GuidePage(symbol: "hifispeaker.fill", title: "Bienvenue dans ClassicPod", lines: [
                 "Votre musique, à la molette, dans une seule interface.",
@@ -89,6 +89,11 @@ extension AppModel {
                           action: { [unowned self] in push(onboardingScreen()) })]
               + supportItems()
         }
+    }
+
+    /// Aide Spotify : édition perso seulement (masqué dans l'édition App Store en attendant l'accès étendu de Spotify).
+    var spotifyHelp: [(title: String, subtitle: String, pages: [GuidePage])] {
+        return []
     }
 
     var helpTopics: [(title: String, subtitle: String, pages: [GuidePage])] {
@@ -143,19 +148,8 @@ extension AppModel {
                     "Playlist : « ⇅ Ordre » change l'ordre (gardé pour cette playlist).",
                 ]),
             ]),
-            ("Connexions", "ajouter, serveurs, Spotify, ordre", sources),
-            ("Spotify", "compte Premium, app Spotify", [
-                GuidePage(symbol: "dot.radiowaves.left.and.right", title: "Spotify", lines: [
-                    "La musique est jouée par l'app Spotify, pilotée par ClassicPod.",
-                    "Compte Premium et app Spotify installée.",
-                    "Si Spotify est fermée, elle s'ouvre, joue et vous ramène ici.",
-                ]),
-                GuidePage(symbol: "exclamationmark.circle", title: "Bon à savoir", lines: [
-                    "Playlists créées par Spotify (ÉDITO) : non lisibles par les autres apps ;",
-                    "maintenir le centre → « Ouvrir dans l'app Spotify ».",
-                    "Spotify ne peut pas être gardé sur l'iPhone (contenu protégé).",
-                ]),
-            ]),
+            ("Connexions", "ajouter, serveurs, ordre", sources),
+        ] + spotifyHelp + [
             ("En cours", "molette, gestes, aléatoire, répétition", [
                 GuidePage(symbol: "play.circle", title: "L'écran « En cours »", lines: [
                     "Bouton central : choisit ce que règle la molette :",

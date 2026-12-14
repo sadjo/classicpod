@@ -105,7 +105,8 @@ struct AddConnectionSheet: View {
     @State private var message: String?
 
     /// Types disponibles dans cette version.
-    private let available: [SourceKind] = [.audioStation, .subsonic, .jellyfin, .spotify]
+    // Spotify : réactivé quand Spotify aura accordé l'accès étendu (mode développement : 25 comptes déclarés).
+    private let available: [SourceKind] = [.audioStation, .subsonic, .jellyfin]
 
     var body: some View {
         NavigationStack {
