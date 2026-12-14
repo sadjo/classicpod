@@ -1,0 +1,15 @@
+# Tests du cœur (ClassicPodCore) sous Linux, à chaque envoi et demande de fusion.
+name: Tests
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: swift test
+        working-directory: ios
+        run: swift test

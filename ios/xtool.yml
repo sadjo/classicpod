@@ -1,0 +1,8 @@
+version: 1
+bundleID: me.sadjo.classicpod.appstore
+product: ClassicPod
+infoPath: Resources/Info.plist
+iconPath: Resources/AppIcon.png
+skipLSP: true
+resources:
+  - Resources/PrivacyInfo.xcprivacy

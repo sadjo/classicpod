@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClassicPod — documentation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="./"><span class="wheel"></span>ClassicPod</a>
+  <nav><a href="documentation.html">Documentation</a><a href="confidentialite.html">Confidentialité</a><a href="https://github.com/sadjo/classicpod">Code source</a></nav>
+</header>
+<main class="doc">
+  <h2>Prise en main</h2>
+  <ul>
+    <li><b>Tourner la molette</b> : défiler (un cran vibré par ligne). <b>Bouton central</b> : choisir ; <b>maintenu</b> : actions (favoris, note, suppression).</li>
+    <li><b>MENU</b> : écran précédent ; <b>maintenu</b> : retour à l'accueil. <b>▶❚❚</b> : lecture / pause ; <b>maintenu</b> : « En cours ».</li>
+    <li><b>Au doigt</b> : toucher une ligne, glisser pour défiler (règle alphabétique à droite), glisser les pochettes du carrousel.</li>
+    <li><b>En cours</b> : le bouton central passe d'Avancement à Volume, Aléatoire, Répétition ; la molette règle le choix.
+      Toucher la pochette : pause ; la glisser : titre suivant ou précédent.</li>
+  </ul>
+
+  <h2>Ajouter une connexion</h2>
+  <p>Réglages → Connexions → « + Ajouter une connexion ». L'adresse et les identifiants sont testés avant l'enregistrement ;
+    les secrets sont gardés dans le trousseau de l'iPhone, jamais ailleurs.</p>
+
+  <h3>Synology Audio Station</h3>
+  <ul>
+    <li>Adresse de DSM (ex. <code>https://audio.exemple.fr</code>, ou <code>http://</code> sur le réseau local).</li>
+    <li>Compte DSM ayant accès à Audio Station. Avec la double authentification : code à 6 chiffres, puis
+      « Se souvenir de cet iPhone » (jeton d'appareil DSM). Le mot de passe n'est pas conservé.</li>
+  </ul>
+
+  <h3>Subsonic / OpenSubsonic (Navidrome, Airsonic, Gonic, Ampache…)</h3>
+  <ul>
+    <li>Adresse du serveur, identifiant et mot de passe. Le mot de passe ne circule jamais en clair : un jeton salé est envoyé.</li>
+    <li>Notes (étoiles) enregistrées sur le serveur ; qualité de lecture transmise au serveur (transcodage MP3).</li>
+  </ul>
+
+  <h3>Jellyfin / Emby</h3>
+  <ul>
+    <li>Adresse du serveur, identifiant et mot de passe ; seul le jeton d'accès est gardé.</li>
+  </ul>
+
+  <h3>Spotify</h3>
+  <p>ClassicPod pilote l'app Spotify officielle : la musique est jouée par Spotify, ClassicPod affiche votre
+    bibliothèque et commande la lecture. <b>Compte Premium</b> et <b>app Spotify installée</b> requis.</p>
+  <ul>
+    <li><b>Connexion</b> : « Se connecter à Spotify » ouvre la page officielle de Spotify ; acceptez l'accès à votre
+      bibliothèque et à la commande de la lecture. Aucun mot de passe n'est gardé par ClassicPod.</li>
+    <li><b>Lecture</b> : si l'app Spotify n'est pas ouverte, ClassicPod la réveille, la lecture démarre et vous revenez
+      automatiquement dans ClassicPod. La file (album, playlist, aléatoire) reste celle de ClassicPod.</li>
+    <li><b>Pilotage direct</b> : tant que les deux apps tournent, l'écran « En cours » suit Spotify en temps réel et les
+      commandes (lecture, pause, suivant, précédent, avance) sont transmises directement à l'app Spotify.</li>
+  </ul>
+  <p>Les playlists créées par Spotify (Daily Mix, playlists éditoriales…) ne sont pas lisibles par les apps tierces :
+    elles sont signalées « ÉDITO » et s'ouvrent dans l'app Spotify par un appui long.</p>
+
+  <h2>Réglages</h2>
+  <table>
+    <tr><th>Rubrique</th><th>Contenu</th></tr>
+    <tr><td>Connexions</td><td>ajout, adresse, nom, ordre de l'accueil, déconnexion, suppression, diagnostic</td></tr>
+    <tr><td>Qualité</td><td>lecture en Wi-Fi et en 4G / 5G (original, MP3 320, 192, 128)</td></tr>
+    <tr><td>Apparence</td><td>style, écran clair / sombre, couleurs du corps, de la molette et de la sélection, taille du texte,
+      carrousel, mode immersif (avec la batterie), sensibilité de la molette, vibrations, ordre des playlists</td></tr>
+  </table>
+
+  <h2>Problèmes de connexion</h2>
+  <ul>
+    <li>Accueil : ✓ en ligne, ⏳ lent, ⚠ injoignable, 🔒 identifiants à refaire. « Réessayer », « Diagnostic », « Modifier l'adresse ».</li>
+    <li>Une liste déjà vue reste affichée quand le service ne répond pas, avec un avertissement en tête.</li>
+    <li>Diagnostic : temps de réponse, identifiants, essai de lecture d'un titre, 20 dernières erreurs.</li>
+    <li>Serveur sur le réseau local : autorisez ClassicPod dans Réglages iOS → Confidentialité et sécurité → Réseau local.</li>
+  </ul>
+
+  <h2>Compiler l'app</h2>
+  <pre>scripts/xtool.sh dev build     # compile (Linux ou macOS, avec xtool)
+scripts/xtool.sh dev           # compile, signe et installe sur l'iPhone
+cd ios &amp;&amp; swift test           # tests du cœur</pre>
+</main>
+<footer>© 2026 sadjo — tous droits réservés.</footer>
+</body>
+</html>

@@ -1,0 +1,92 @@
+# Publication sur l'App Store (TestFlight puis relecture Apple) à chaque version « v* ».
+#
+# Prérequis (une fois) — compte Apple Developer Program :
+#   Secrets du dépôt :
+#     APPLE_DIST_CERT_P12      certificat « Apple Distribution » exporté en .p12, encodé en base64
+#     APPLE_DIST_CERT_PASSWORD mot de passe du .p12
+#     APPSTORE_PROFILE         profil de provisionnement « App Store » de l'app, encodé en base64
+#     ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8   clé d'API App Store Connect (rôle « App Manager »), .p8 en base64
+#   Variables du dépôt : APPSTORE_ENABLED = true (le travail est ignoré tant qu'elle n'est pas définie) ;
+#     SPOTIFY_CLIENT_ID = Client ID de l'app Spotify de l'éditeur (connexion Spotify sans saisie).
+#
+# Étapes : tests → compilation Release avec xtool → signature « Apple Distribution » + profil App Store → envoi
+# à App Store Connect. La soumission à la relecture se fait ensuite dans App Store Connect (ou par une étape à ajouter).
+name: App Store
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+        working-directory: ios
+
+  publier:
+    needs: tests
+    if: ${{ vars.APPSTORE_ENABLED == 'true' }}
+    runs-on: macos-15
+    env:
+      KEYCHAIN: build.keychain
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Numéro de version (étiquette vX.Y.Z)
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $V" ios/Resources/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" ios/Resources/Info.plist
+          # Client ID de l'app Spotify de l'éditeur (variable du dépôt, pas un secret : aucune saisie dans l'app).
+          /usr/libexec/PlistBuddy -c "Set :ClassicPodSpotifyClientID ${{ vars.SPOTIFY_CLIENT_ID }}" ios/Resources/Info.plist
+
+      - name: Certificat et profil de distribution
+        run: |
+          echo "${{ secrets.APPLE_DIST_CERT_P12 }}" | base64 --decode > dist.p12
+          security create-keychain -p ci "$KEYCHAIN"
+          security set-keychain-settings "$KEYCHAIN"
+          security unlock-keychain -p ci "$KEYCHAIN"
+          security import dist.p12 -k "$KEYCHAIN" -P "${{ secrets.APPLE_DIST_CERT_PASSWORD }}" -T /usr/bin/codesign
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$KEYCHAIN"
+          echo "${{ secrets.APPSTORE_PROFILE }}" | base64 --decode > appstore.mobileprovision
+          rm dist.p12
+
+      - name: Compilation Release (xtool)
+        # À valider au premier passage : installation de xtool sur macOS et options de compilation Release.
+        run: |
+          brew install xtool-org/tap/xtool || { echo "Installer xtool : voir https://github.com/xtool-org/xtool"; exit 1; }
+          cd ios && xtool dev build --configuration release
+
+      - name: Signature App Store et archive .ipa
+        run: |
+          APP=$(find ios/xtool -name "ClassicPod.app" -maxdepth 2 | head -1)
+          # Icône : l'App Store exige un catalogue d'images compilé (Assets.car + CFBundleIconName).
+          mkdir -p icone/Assets.xcassets/AppIcon.appiconset
+          cp ios/Resources/AppIcon.png icone/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          echo '{"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' \
+            > icone/Assets.xcassets/AppIcon.appiconset/Contents.json
+          xcrun actool icone/Assets.xcassets --compile "$APP" --platform iphoneos --minimum-deployment-target 17.0 \
+            --target-device iphone --app-icon AppIcon --output-partial-info-plist icone/info.plist
+          /usr/libexec/PlistBuddy -c "Merge icone/info.plist" "$APP/Info.plist"
+          cp appstore.mobileprovision "$APP/embedded.mobileprovision"
+          security cms -D -i appstore.mobileprovision > profil.plist
+          /usr/libexec/PlistBuddy -x -c "Print :Entitlements" profil.plist > entitlements.plist
+          # Frameworks embarqués (kit Spotify) signés avant l'app.
+          for f in "$APP"/Frameworks/*.framework; do [ -d "$f" ] && codesign --force --sign "Apple Distribution" --timestamp "$f"; done
+          codesign --force --sign "Apple Distribution" --entitlements entitlements.plist --timestamp "$APP"
+          mkdir -p Payload && cp -R "$APP" Payload/ && zip -qry ClassicPod.ipa Payload
+
+      - name: Envoi à App Store Connect (TestFlight)
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+          xcrun altool --upload-app --type ios -f ClassicPod.ipa \
+            --apiKey "${{ secrets.ASC_KEY_ID }}" --apiIssuer "${{ secrets.ASC_ISSUER_ID }}"
+
+      - name: Nettoyage
+        if: always()
+        run: security delete-keychain "$KEYCHAIN" || true
