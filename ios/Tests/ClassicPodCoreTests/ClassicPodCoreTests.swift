@@ -239,3 +239,47 @@ import FoundationNetworking
         #expect(uri == "spotify:track:t1")
     }
 }
+
+@Suite struct HorsLigneTests {
+    func t(_ n: String, src: String = "a") -> Track { Track(id: ItemID(source: src, raw: n), title: n, artist: "X", album: "Y") }
+
+    @Test func albumEtTitreSeulPartagentLeFichier() {
+        var idx = OfflineIndex()
+        let album = OfflineIndex.Group(id: ItemID(source: "a", raw: "alb"), kind: .album, title: "Y", trackKeys: [])
+        #expect(idx.keep([t("1"), t("2")], group: album).count == 2)
+        #expect(idx.keep([t("2")]).isEmpty)                          // déjà demandé : rien à retélécharger
+        idx.completed(t("1").id, file: "f1.mp3", size: 10)
+        idx.completed(t("2").id, file: "f2.mp3", size: 20)
+        #expect(idx.totalSize == 30 && idx.pending.isEmpty)
+        // L'album retiré : le titre 2 reste (gardé seul), le titre 1 est effacé.
+        #expect(idx.removeGroup(album.id) == ["f1.mp3"])
+        #expect(idx.isKept(t("2").id) && !idx.isWanted(t("1").id))
+    }
+
+    @Test func retraitDuTitreDansUnePlaylist() {
+        var idx = OfflineIndex()
+        let pl = OfflineIndex.Group(id: ItemID(source: "a", raw: "pl"), kind: .playlist, title: "P", trackKeys: [])
+        idx.keep([t("1"), t("2")], group: pl)
+        idx.completed(t("1").id, file: "f1.mp3", size: 1)
+        #expect(idx.removeTrack(t("1").id) == ["f1.mp3"])
+        #expect(idx.group(pl.id)?.trackKeys == [t("2").id.key])
+        #expect(idx.pending.map(\.title) == ["2"])
+        _ = idx.removeTrack(t("2").id)
+        #expect(idx.groups.isEmpty && idx.isEmpty)                  // playlist vide : retirée
+    }
+
+    @Test func connexionSupprimee() {
+        var idx = OfflineIndex()
+        idx.keep([t("1"), t("2", src: "b")])
+        idx.completed(t("1").id, file: "f1.mp3", size: 1)
+        #expect(idx.removeSource("a") == ["f1.mp3"])
+        #expect(idx.entries.count == 1)
+    }
+
+    @Test func nomsEtExtensions() {
+        #expect(OfflineIndex.fileName(for: ItemID(source: "c-1", raw: "dir/x y"), ext: "mp3") == "c_1_dir_x_y.mp3")
+        #expect(OfflineIndex.ext(mime: "audio/flac", suggested: nil) == "flac")
+        #expect(OfflineIndex.ext(mime: nil, suggested: "titre.M4A") == "m4a")
+        #expect(OfflineIndex.ext(mime: "audio/mpeg", suggested: "stream") == "mp3")
+    }
+}

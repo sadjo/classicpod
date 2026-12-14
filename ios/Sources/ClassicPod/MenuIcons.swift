@@ -6,6 +6,8 @@ import SwiftUI
 /// couleur du texte de la ligne, aplats discrets. Pictogrammes évocateurs (pas les logos officiels des services).
 enum MenuIcon: Equatable {
     case carousel, star, nowPlaying, shuffle, gear
+    /// Déplacer (ordre des connexions) : deux flèches haut / bas dans une pastille.
+    case move
     case source(SourceKind)
 }
 
@@ -61,6 +63,16 @@ struct MenuIconView: View {
             for y in [CGFloat(7), 17] {
                 var h = Path(); h.move(to: CGPoint(x: 16.5, y: y - 2.8)); h.addLine(to: CGPoint(x: 20, y: y)); h.addLine(to: CGPoint(x: 16.5, y: y + 2.8))
                 ctx.stroke(h, with: solid, style: line)
+            }
+        case .move:
+            ctx.fill(Path(roundedRect: CGRect(x: 3, y: 2.5, width: 18, height: 19), cornerRadius: 5), with: soft)
+            for (x, up) in [(CGFloat(9), true), (CGFloat(15), false)] {
+                var shaft = Path(); shaft.move(to: CGPoint(x: x, y: 6)); shaft.addLine(to: CGPoint(x: x, y: 18))
+                ctx.stroke(shaft, with: solid, style: line)
+                let tip: CGFloat = up ? 6 : 18, back: CGFloat = up ? 9.5 : 14.5
+                var head = Path(); head.move(to: CGPoint(x: x - 3, y: back)); head.addLine(to: CGPoint(x: x, y: tip))
+                head.addLine(to: CGPoint(x: x + 3, y: back))
+                ctx.stroke(head, with: solid, style: line)
             }
         case .gear:
             var g = Path()

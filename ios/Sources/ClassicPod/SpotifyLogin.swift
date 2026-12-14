@@ -103,7 +103,7 @@ extension AppModel {
         let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64URL
         let state = UUID().uuidString
         let callback = try await WebAuth.start(url: SpotifyAuth.authorizeURL(clientID: clientID, challenge: challenge, state: state),
-                                               scheme: "classicpod")
+                                               scheme: SpotifyAuth.appScheme)
         let q = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         if let err = q.first(where: { $0.name == "error" })?.value {
             throw SourceError.message(err == "access_denied" ? "Accès refusé sur Spotify." : "Spotify : \(err)")

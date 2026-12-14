@@ -94,6 +94,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     // Qualité
     public var wifiQuality: StreamQuality = .original
     public var cellularQuality: StreamQuality = .mp3_320
+    // Sur l'iPhone (écoute hors ligne) : qualité des titres gardés, téléchargement autorisé en 4G / 5G.
+    public var offlineQuality: StreamQuality = .mp3_320
+    public var offlineCellular: Bool = false
     // Apparence
     public var style: ScreenStyle = .classique
     public var theme: ScreenTheme = .sombre
@@ -138,6 +141,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         gatewayURL = (try? c.decode(String.self, forKey: .gatewayURL)) ?? d.gatewayURL
         wifiQuality = (try? c.decode(StreamQuality.self, forKey: .wifiQuality)) ?? d.wifiQuality
         cellularQuality = (try? c.decode(StreamQuality.self, forKey: .cellularQuality)) ?? d.cellularQuality
+        offlineQuality = (try? c.decode(StreamQuality.self, forKey: .offlineQuality)) ?? d.offlineQuality
+        offlineCellular = (try? c.decode(Bool.self, forKey: .offlineCellular)) ?? d.offlineCellular
         style = (try? c.decode(ScreenStyle.self, forKey: .style)) ?? d.style
         theme = (try? c.decode(ScreenTheme.self, forKey: .theme)) ?? d.theme
         body = (try? c.decode(Int.self, forKey: .body)) ?? d.body

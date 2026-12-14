@@ -86,7 +86,9 @@ extension AppModel {
                 Task { do { playAndShow(try await dAlbumTracks(c, a), at: 0) } catch { show(error.localizedDescription) } }
             }),
             favoriteAction(Favorite(connectionID: c.id, target: .album(a))),
-        ] + [openInAppItem(a.id, "album")].compactMap { $0 } + [
+        ] + [offlineGroupAction(c, id: a.id, kind: .album, title: a.displayTitle, subtitle: a.artist, cover: a.cover,
+                                tracks: { [unowned self] in try await dAlbumTracks(c, a) }),
+             openInAppItem(a.id, "album")].compactMap { $0 } + [
             MenuItem(title: "Annuler", action: { [unowned self] in pop() }),
         ] }
     }
@@ -101,6 +103,8 @@ extension AppModel {
                 }),
                 favoriteAction(Favorite(connectionID: c.id, target: .playlist(p))),
             ]
+            if let keep = offlineGroupAction(c, id: p.id, kind: .playlist, title: p.name, subtitle: c.name, cover: p.cover,
+                                             tracks: { [unowned self] in try await dPlaylistTracks(c, p) }) { items.append(keep) }
             if let open = openInAppItem(p.id, "playlist") { items.append(open) }
             if p.canDelete {
                 items.append(MenuItem(title: "Supprimer la playlist", subtitle: "confirmation demandée",

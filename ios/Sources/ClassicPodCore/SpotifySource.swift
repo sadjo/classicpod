@@ -9,7 +9,10 @@ import FoundationNetworking
 
 /// Jetons OAuth de Spotify (renouvelés automatiquement avec le jeton de rafraîchissement).
 public actor SpotifyAuth {
-    public static let redirectURI = "classicpod://spotify"
+    /// Schéma d'adresse de l'app : différent par édition, pour que les deux éditions cohabitent sur un iPhone
+    /// (le retour de Spotify revient dans la bonne). À déclarer dans les Redirect URI de l'app Spotify.
+    public static let appScheme = "classicpod"
+    public static let redirectURI = appScheme + "://spotify"
     public static let scopes = ["user-library-read", "user-follow-read", "playlist-read-private", "playlist-read-collaborative",
                                 "user-read-playback-state", "user-modify-playback-state", "user-read-currently-playing",
                                 "user-read-private", "app-remote-control"]

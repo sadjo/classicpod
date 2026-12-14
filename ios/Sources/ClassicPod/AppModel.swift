@@ -47,6 +47,8 @@ final class Screen: Identifiable {
     /// Aperçu pendant le défilement (choix de couleur), et annulation au retour par MENU.
     var onSelectionChange: (@MainActor (Int) -> Void)?
     var onCancel: (@MainActor () -> Void)?
+    /// Lignes déplaçables au doigt (ordre des connexions) : appelé au lâcher avec l'ancienne et la nouvelle place.
+    var onMove: (@MainActor (Int, Int) -> Void)?
     /// Rechargement périodique tant que l'écran est affiché (progression d'une synchronisation, file d'attente).
     var pollInterval: TimeInterval?
     /// Connexion dont l'écran affiche les données (reconnexion en cas de session refusée).
@@ -96,6 +98,8 @@ final class AppModel {
     private var toastTask: Task<Void, Never>?
     let player = Player()
     let covers = CoverStore()
+    /// Titres gardés sur l'iPhone (écoute hors ligne).
+    let offline = OfflineStore()
 
     /// Connexions, dans l'ordre de l'accueil.
     var connections: [Connection] = []
@@ -120,6 +124,8 @@ final class AppModel {
         connections = configs.map(Connection.init)
         Haptics.level = st.hapticLevel
         player.streamURL = { [weak self] t in
+            // Titre gardé sur l'iPhone : fichier local, sans réseau.
+            if let f = self?.offline.file(for: t.id) { return .file(f) }
             guard let self, let c = self.connection(t.id.source) else { throw SourceError.message("Connexion supprimée") }
             let q = self.player.onCellular ? self.settings.cellularQuality : self.settings.wifiQuality
             do { return try await c.source.stream(t, quality: q) }
@@ -135,7 +141,20 @@ final class AppModel {
         SpotifyLog.write = { spotifyLogger.notice("SPOTIFY \($0, privacy: .public)") }
         player.remoteFor = { [weak self] t in self?.connection(t.id.source)?.source as? SpotifySource }
         player.sourceName = { [weak self] t in self?.connection(t.id.source)?.name ?? "" }
-        network.onReconnect = { [weak self] in self?.show("Réseau rétabli"); self?.checkAll() }
+        network.onReconnect = { [weak self] in self?.show("Réseau rétabli"); self?.checkAll(); self?.offline.resume() }
+        offline.fetch = { [weak self] t in
+            guard let self, let c = self.connection(t.id.source) else { throw SourceError.message("Connexion supprimée") }
+            if c.kind == .spotify { throw SourceError.unsupported }
+            do { return try await c.source.stream(t, quality: self.settings.offlineQuality) }
+            catch SourceError.needsLogin { self.sessionLost(c); throw SourceError.needsLogin }
+        }
+        offline.blocker = { [weak self] in
+            guard let self else { return nil }
+            if !self.network.online { return "en attente du réseau" }
+            if self.player.onCellular && !self.settings.offlineCellular { return "en attente du Wi-Fi (4G / 5G non autorisée)" }
+            return nil
+        }
+        offline.onChange = { [weak self] in self?.refreshAll() }
         player.restore()
         stack = [homeScreen()]
         watch(stack[0])

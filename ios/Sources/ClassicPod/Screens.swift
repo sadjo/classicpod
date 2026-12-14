@@ -16,6 +16,7 @@ extension AppModel {
                 items.append(MenuItem(title: "Favoris", detail: "\(favorites.count)", chevron: true, icon: .star,
                                       action: { [unowned self] in push(favoritesScreen()) }))
             }
+            if let o = offlineHomeItem() { items.append(o) }
             if connections.isEmpty {
                 items.append(MenuItem(title: "Ajouter une connexion", subtitle: "Synology Audio Station…", chevron: true,
                                       action: { [unowned self] in sheet = .addConnection }))
@@ -203,7 +204,7 @@ extension AppModel {
                 let n = t.track > 0 ? (multiDisc ? "\(t.disc)-\(t.track)" : "\(t.track)") : "\(i + 1)"
                 return MenuItem(title: "\(n). \(t.displayTitle)",
                                 subtitle: t.artist != album.artist && !t.artist.isEmpty ? t.artist : nil,
-                                detail: formatDuration(Double(t.duration)),
+                                detail: formatDuration(Double(t.duration)), badge: offlineBadge(t),
                                 action: { [unowned self] in playAndShow(tracks, at: i) },
                                 longAction: { [unowned self] in push(trackActionsScreen(t)) })
             }
@@ -220,7 +221,7 @@ extension AppModel {
 
     func trackItems(_ tracks: [Track]) -> [MenuItem] {
         tracks.enumerated().map { i, t in
-            MenuItem(title: t.displayTitle, subtitle: t.artist,
+            MenuItem(title: t.displayTitle, subtitle: t.artist, badge: offlineBadge(t),
                      action: { [unowned self] in playAndShow(tracks, at: i) },
                      longAction: { [unowned self] in push(trackActionsScreen(t)) })
         }
@@ -259,6 +260,7 @@ extension AppModel {
                 items.append(MenuItem(title: "Note", detail: String(repeating: "★", count: r) + String(repeating: "☆", count: 5 - r),
                                       chevron: true, action: { [unowned self] in push(ratingScreen(c, t)) }))
             }
+            if let keep = offlineTrackAction(t) { items.append(keep) }
             if let open = openInAppItem(t.id, "track") { items.append(open) }
             items.append(MenuItem(title: "Annuler", action: { [unowned self] in pop() }))
             return items
@@ -342,7 +344,7 @@ extension AppModel {
                              }),
                 ] + shown.enumerated().map { i, e in
                     MenuItem(title: "\(e.offset + 1). \(e.element.displayTitle)", subtitle: e.element.artist,
-                             detail: formatDuration(Double(e.element.duration)),
+                             detail: formatDuration(Double(e.element.duration)), badge: offlineBadge(e.element),
                              action: { [unowned self] in playAndShow(tracks, at: i) },
                              longAction: { [unowned self] in push(trackActionsScreen(e.element)) })
                 }
@@ -410,8 +412,49 @@ extension AppModel {
             connections.map { c in
                 MenuItem(title: c.name, subtitle: c.kind.label, detail: c.connected ? "✓" : "⚠", chevron: true,
                          action: { [unowned self] in push(connectionScreen(c)) })
-            } + [MenuItem(title: "+ Ajouter une connexion", chevron: true, action: { [unowned self] in sheet = .addConnection })]
+            } + (connections.count > 1 ? [MenuItem(title: "Ordre de l'accueil", subtitle: "déplacer les connexions", chevron: true, icon: .move,
+                                                   action: { [unowned self] in push(connectionOrderScreen()) })] : [])
+              + [MenuItem(title: "+ Ajouter une connexion", chevron: true, action: { [unowned self] in sheet = .addConnection })]
         }
+    }
+
+    /// Ordre des connexions (accueil) : appui central sur une connexion pour la prendre, molette pour la déplacer,
+    /// appui central pour la poser. L'ordre est enregistré à chaque pose (et au retour par MENU).
+    func connectionOrderScreen() -> Screen {
+        var picked: String?
+        let s = Screen("Ordre de l'accueil")
+        s.build = { [unowned self, unowned s] in
+            connections.map { c in
+                let moving = picked == c.id
+                return MenuItem(title: c.name,
+                                subtitle: moving ? "molette : déplacer · appui central : poser" : c.kind.label + " · glisser pour déplacer",
+                                icon: moving ? .move : .source(c.kind),
+                                action: { [unowned self, unowned s] in
+                                    if picked == nil { picked = c.id; Haptics.click() }
+                                    else { picked = nil; saveConnections(); Haptics.click(); show("Ordre enregistré") }
+                                    s.refresh()
+                                })
+            }
+        }
+        s.onSelectionChange = { [unowned self, unowned s] i in
+            guard let id = picked, let from = connections.firstIndex(where: { $0.id == id }) else { return }
+            let to = min(max(i, 0), connections.count - 1)
+            guard from != to else { return }
+            connections.insert(connections.remove(at: from), at: to)
+            s.refresh()
+        }
+        s.onCancel = { [unowned self] in if picked != nil { picked = nil; saveConnections() } }
+        // Au doigt : glisser une connexion à sa nouvelle place.
+        s.onMove = { [unowned self, unowned s] from, to in
+            guard connections.indices.contains(from), connections.indices.contains(to) else { return }
+            connections.insert(connections.remove(at: from), at: to)
+            picked = nil
+            saveConnections()
+            s.refresh()
+            show("Ordre enregistré")
+        }
+        s.refresh()
+        return s
     }
 
     /// Fiche d'une connexion : nom, adresse, compte, connexion, ordre, suppression.
@@ -458,6 +501,12 @@ extension AppModel {
                 settings.wifiQuality = cycle(settings.wifiQuality); top.refresh() }),
             MenuItem(title: "Lecture en 4G / 5G", detail: settings.cellularQuality.label, action: { [unowned self] in
                 settings.cellularQuality = cycle(settings.cellularQuality); top.refresh() }),
+            MenuItem(title: "Titres gardés sur l'iPhone", subtitle: "qualité des prochains téléchargements",
+                     detail: settings.offlineQuality.label, action: { [unowned self] in
+                settings.offlineQuality = cycle(settings.offlineQuality); top.refresh() }),
+            MenuItem(title: "Télécharger en 4G / 5G", subtitle: "sinon, en attente du Wi-Fi",
+                     detail: settings.offlineCellular ? "Oui" : "Non", action: { [unowned self] in
+                settings.offlineCellular.toggle(); top.refresh(); offline.resume() }),
         ] }
     }
 

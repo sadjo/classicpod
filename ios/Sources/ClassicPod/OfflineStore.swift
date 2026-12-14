@@ -1,0 +1,187 @@
+#if os(iOS)
+import ClassicPodCore
+import Foundation
+import Observation
+import UIKit
+
+/// « Sur l'iPhone » : titres gardés pour l'écoute hors ligne (Application Support/HorsLigne, hors sauvegarde iCloud).
+/// Les téléchargements se font un par un, à la qualité choisie (Réglages → Qualité) ; en 4G / 5G seulement si c'est
+/// autorisé. Les titres Deezer sont déchiffrés au téléchargement. Spotify n'est pas concerné (contenu protégé : l'écoute
+/// hors ligne se fait dans l'app Spotify).
+@MainActor @Observable
+final class OfflineStore {
+    private(set) var index = OfflineIndex()
+    /// Titre en cours de téléchargement.
+    private(set) var downloading: Track?
+    /// Progression du titre en cours (0…1) et nombre de titres terminés depuis le début de la série.
+    private(set) var progress: Double = 0
+    private(set) var doneInRun = 0
+    /// Téléchargements en pause (réseau absent, 4G / 5G non autorisée) : raison affichée.
+    private(set) var pausedReason: String?
+    /// Titres en échec pendant cette session (réessayés au prochain lancement ou par « Reprendre »).
+    private(set) var failed: [String: String] = [:]
+
+    /// Adresse du flux à télécharger (fournie par l'app : connexion du titre, qualité hors ligne).
+    @ObservationIgnored var fetch: (Track) async throws -> StreamSource = { _ in throw SourceError.unsupported }
+    /// Raison d'attendre (nil = on peut télécharger).
+    @ObservationIgnored var blocker: () -> String? = { nil }
+    /// Prévenu à chaque changement visible (rafraîchissement des menus).
+    @ObservationIgnored var onChange: () -> Void = {}
+
+    @ObservationIgnored private var worker: Task<Void, Never>?
+    @ObservationIgnored private let dir: URL
+
+    init() {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        dir = base.appendingPathComponent("HorsLigne", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var v = URLResourceValues(); v.isExcludedFromBackup = true
+        var d = dir; try? d.setResourceValues(v)
+        if let data = try? Data(contentsOf: dir.appendingPathComponent("index.json")),
+           let i = try? JSONDecoder().decode(OfflineIndex.self, from: data) {
+            index = i
+        }
+        // Fichier disparu (effacé par iOS, restauration) : titre de nouveau à télécharger.
+        for (k, e) in index.entries {
+            if let f = e.file, !FileManager.default.fileExists(atPath: dir.appendingPathComponent(f).path) {
+                index.entries[k]?.file = nil; index.entries[k]?.size = 0
+            }
+        }
+    }
+
+    // MARK: - Lecture
+
+    /// Fichier local d'un titre gardé.
+    func file(for id: ItemID) -> URL? {
+        guard let f = index.entries[id.key]?.file else { return nil }
+        return dir.appendingPathComponent(f)
+    }
+    func isKept(_ id: ItemID) -> Bool { index.isKept(id) }
+    func isWanted(_ id: ItemID) -> Bool { index.isWanted(id) }
+    var pendingCount: Int { index.pending.count }
+    var isBusy: Bool { downloading != nil || !index.pending.isEmpty }
+
+    // MARK: - Garder / retirer
+
+    func keep(_ tracks: [Track], group: OfflineIndex.Group? = nil) {
+        index.keep(tracks, group: group)
+        save(); onChange()
+        resume()
+    }
+
+    func remove(track id: ItemID) { delete(index.removeTrack(id)); save(); onChange() }
+    func remove(group id: ItemID) { delete(index.removeGroup(id)); save(); onChange() }
+    func removeSource(_ sourceID: String) { delete(index.removeSource(sourceID)); save(); onChange() }
+    func removeAll() {
+        worker?.cancel(); worker = nil; downloading = nil
+        delete(index.removeAll()); failed = [:]
+        save(); onChange()
+    }
+
+    private func delete(_ files: [String]) {
+        for f in files { try? FileManager.default.removeItem(at: dir.appendingPathComponent(f)) }
+    }
+
+    private func save() {
+        guard let data = try? JSONEncoder().encode(index) else { return }
+        try? data.write(to: dir.appendingPathComponent("index.json"), options: .atomic)
+    }
+
+    // MARK: - Téléchargements
+
+    /// Lance (ou relance) la file : à l'ouverture, au retour du réseau, après « Garder ».
+    func resume(retryFailed: Bool = false) {
+        if retryFailed { failed = [:] }
+        guard worker == nil else { return }
+        doneInRun = 0
+        worker = Task { [weak self] in
+            await self?.run()
+            self?.worker = nil
+            self?.downloading = nil
+            self?.onChange()
+        }
+    }
+
+    private func run() async {
+        while !Task.isCancelled {
+            guard let t = index.pending.first(where: { failed[$0.id.key] == nil }) else { pausedReason = nil; return }
+            if let why = blocker() { pausedReason = why; onChange(); return }
+            pausedReason = nil
+            downloading = t; progress = 0; onChange()
+            // Quelques minutes de plus si l'app passe en arrière-plan pendant le téléchargement.
+            let bg = UIApplication.shared.beginBackgroundTask(withName: "classicpod-hors-ligne")
+            do {
+                let (name, size) = try await download(t)
+                if index.isWanted(t.id) {
+                    index.completed(t.id, file: name, size: size)
+                } else {
+                    delete([name])                         // retiré pendant le téléchargement
+                }
+                doneInRun += 1
+            } catch is CancellationError {
+                UIApplication.shared.endBackgroundTask(bg); return
+            } catch SourceError.unsupported {
+                index.drop(t.id)                           // format non téléchargeable (Spotify)
+            } catch {
+                failed[t.id.key] = error.localizedDescription
+            }
+            UIApplication.shared.endBackgroundTask(bg)
+            save(); onChange()
+        }
+    }
+
+    /// Télécharge un titre ; renvoie le nom du fichier et sa taille.
+    private func download(_ t: Track) async throws -> (String, Int64) {
+        let src = try await fetch(t)
+        let fm = FileManager.default
+        switch src {
+        case .http(let url, let headers):
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 60
+            headers.forEach { req.setValue($0.value, forHTTPHeaderField: $0.key) }
+            let (tmp, resp) = try await URLSession.shared.download(for: req, delegate: ProgressDelegate { [weak self] p in
+                Task { @MainActor in self?.progress = p }
+            })
+            if let h = resp as? HTTPURLResponse, let e = SourceError.http(h.statusCode) { try? fm.removeItem(at: tmp); throw e }
+            let name = OfflineIndex.fileName(for: t.id, ext: OfflineIndex.ext(mime: resp.mimeType, suggested: resp.suggestedFilename))
+            let target = dir.appendingPathComponent(name)
+            try? fm.removeItem(at: target)
+            try fm.moveItem(at: tmp, to: target)
+            return (name, size(target))
+        case .file(let url):
+            let name = OfflineIndex.fileName(for: t.id, ext: url.pathExtension.isEmpty ? "mp3" : url.pathExtension)
+            let target = dir.appendingPathComponent(name)
+            try? fm.removeItem(at: target)
+            try fm.copyItem(at: url, to: target)
+            return (name, size(target))
+        case .encrypted(let url, let keyID):
+            _ = (url, keyID)
+            throw SourceError.unsupported
+        case .remote:
+            throw SourceError.unsupported
+        }
+    }
+
+    private func size(_ url: URL) -> Int64 {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
+    }
+}
+
+/// Progression d'un téléchargement (URLSession).
+private final class ProgressDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    let report: (Double) -> Void
+    init(_ report: @escaping (Double) -> Void) { self.report = report }
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+                    totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        guard totalBytesExpectedToWrite > 0 else { return }
+        report(Double(totalBytesWritten) / Double(totalBytesExpectedToWrite))
+    }
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {}
+}
+
+/// Taille lisible (« 1,2 Go »).
+func formatBytes(_ n: Int64) -> String {
+    let f = ByteCountFormatter(); f.countStyle = .file
+    return f.string(fromByteCount: n)
+}
+#endif

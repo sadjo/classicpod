@@ -231,6 +231,7 @@ extension AppModel {
         c.forgetSecrets()
         connections.removeAll { $0.id == c.id }
         removeFavorites(of: c.id)
+        offline.removeSource(c.id)
         settings.playlistOrders = settings.playlistOrders.filter { !$0.key.hasPrefix(c.id + "|") }
         saveConnections()
         dataCache.clear()

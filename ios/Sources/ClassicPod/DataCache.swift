@@ -124,6 +124,7 @@ extension AppModel {
     /// Ouvre les connexions HTTPS (démarrage, retour au premier plan) : la première requête n'attend plus la poignée de main.
     func warmConnections() {
         checkAll()
+        offline.resume()                       // titres « Sur l'iPhone » encore à télécharger
         for c in connections where c.connected {
             if let src = c.source as? AudioStationSource { let cl = src.client; Task.detached(priority: .utility) { await cl.warmUp() } }
             warm { [unowned self] in _ = try await dPlaylists(c) }

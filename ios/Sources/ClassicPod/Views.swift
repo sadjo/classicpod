@@ -200,6 +200,8 @@ struct MenuListView: View {
     /// Position de la sélection dans la fenêtre au début du geste (la surbrillance reste à la même hauteur).
     @State private var selRow = 0
     @State private var scrubbing: String?
+    /// Déplacement d'une ligne au doigt (écrans avec onMove) : ligne prise et décalage vertical.
+    @State private var moving: (index: Int, dy: CGFloat)?
 
     var body: some View {
         GeometryReader { g in
@@ -225,11 +227,25 @@ struct MenuListView: View {
                         ForEach(Array(screen.items.enumerated().dropFirst(start).prefix(visible + 2)), id: \.element.id) { i, item in
                             // Au doigt, la liste défile librement sans surbrillance (elle sauterait d'une ligne à chaque
                             // ligne franchie) ; elle revient au calage, à la même hauteur qu'au début du geste.
-                            MenuRow(item: item, selected: i == screen.selection && !flick.active, theme: theme)
+                            MenuRow(item: item, selected: (moving?.index ?? screen.selection) == i && !flick.active, theme: theme)
                                 .frame(height: rowH)
                                 .padding(.trailing, showBar ? 18 : 0)
+                                .background(moving?.index == i ? theme.screenBackground : .clear)
+                                .shadow(color: .black.opacity(moving?.index == i ? 0.35 : 0), radius: 6, y: 2)
+                                .offset(y: moveOffset(i, rowH: rowH))
+                                .zIndex(moving?.index == i ? 1 : 0)
                                 .contentShape(Rectangle())
                                 .onTapGesture { screen.selection = i; model.select() }
+                                .highPriorityGesture(screen.onMove == nil ? nil : DragGesture(minimumDistance: 6)
+                                    .onChanged { v in
+                                        if moving == nil { Haptics.click() }
+                                        moving = (i, v.translation.height)
+                                    }
+                                    .onEnded { v in
+                                        let to = moveTarget(i, dy: v.translation.height, rowH: rowH)
+                                        moving = nil
+                                        if to != i { Haptics.click(); screen.onMove?(i, to); screen.selection = to }
+                                    })
                         }
                     }
                     .offset(y: (CGFloat(start - first) - CGFloat(flick.frac)) * rowH)
@@ -271,6 +287,21 @@ struct MenuListView: View {
                     }
             )
         }
+    }
+
+    /// Place visée par la ligne déplacée au doigt.
+    private func moveTarget(_ from: Int, dy: CGFloat, rowH: CGFloat) -> Int {
+        max(0, min(screen.items.count - 1, from + Int((dy / rowH).rounded())))
+    }
+
+    /// Décalage d'une ligne pendant un déplacement au doigt : la ligne prise suit le doigt, les autres s'écartent.
+    private func moveOffset(_ i: Int, rowH: CGFloat) -> CGFloat {
+        guard let m = moving else { return 0 }
+        if i == m.index { return m.dy }
+        let to = moveTarget(m.index, dy: m.dy, rowH: rowH)
+        if m.index < to, i > m.index, i <= to { return -rowH }
+        if to < m.index, i >= to, i < m.index { return rowH }
+        return 0
     }
 
     /// Défilement : la liste avance, la surbrillance reste à la même hauteur.

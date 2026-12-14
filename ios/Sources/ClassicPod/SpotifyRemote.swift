@@ -59,7 +59,7 @@ final class SpotifyRemote: NSObject, SPTAppRemoteDelegate, SPTAppRemotePlayerSta
 
     /// Retour de l'app Spotify (classicpod://spotify…) ; true si l'adresse lui était destinée.
     func handle(_ url: URL) -> Bool {
-        guard url.scheme == "classicpod", url.host == "spotify" else { return false }
+        guard url.scheme == SpotifyAuth.appScheme, url.host == "spotify" else { return false }
         if let token = remote?.authorizationParameters(from: url)?[SPTAppRemoteAccessTokenKey] {
             wakeToken = token
             SpotifyLog.write("pilotage direct : jeton reçu au retour de Spotify")
