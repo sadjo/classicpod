@@ -74,6 +74,30 @@ jobs:
       - name: Signature App Store et archive .ipa
         run: |
           APP=$(find ios/xtool -name "ClassicPod.app" -maxdepth 2 | head -1)
+          # Informations de compilation que Xcode ajoute d'habitude (xtool ne le fait pas) : sans elles, Apple refuse
+          # l'envoi (« Missing DTPlatformName », « built with the iOS 17.0 SDK »).
+          SDKV=$(xcrun --sdk iphoneos --show-sdk-version); SDKB=$(xcrun --sdk iphoneos --show-sdk-build-version)
+          XV=$(xcodebuild -version | awk 'NR==1{print $2}'); XB=$(xcodebuild -version | awk 'NR==2{print $3}')
+          DTX=$(echo "$XV" | awk -F. '{printf "%d%d%d0", $1/10, $1%10, ($2==""?0:$2)}')
+          PL="$APP/Info.plist"
+          pb(){ /usr/libexec/PlistBuddy -c "Delete :$1" "$PL" 2>/dev/null || true; /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$PL"; }
+          pb DTPlatformName string iphoneos
+          pb DTPlatformVersion string "$SDKV"
+          pb DTPlatformBuild string "$SDKB"
+          pb DTSDKName string "iphoneos$SDKV"
+          pb DTSDKBuild string "$SDKB"
+          pb DTXcode string "$DTX"
+          pb DTXcodeBuild string "$XB"
+          pb DTCompiler string com.apple.compilers.llvm.clang.1_0
+          pb BuildMachineOSBuild string "$(sw_vers -buildVersion)"
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleSupportedPlatforms" "$PL" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleSupportedPlatforms array" -c "Add :CFBundleSupportedPlatforms:0 string iPhoneOS" "$PL"
+          # SDK inscrit dans l'exécutable : celui de ce Xcode (sinon Apple croit à un ancien SDK).
+          xcrun vtool -show-build "$APP/ClassicPod" | sed -n '1,12p'
+          MINOS=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$PL")
+          xcrun vtool -set-build-version ios "$MINOS" "$SDKV" -replace -output "$APP/ClassicPod.vt" "$APP/ClassicPod" && mv "$APP/ClassicPod.vt" "$APP/ClassicPod"
+          xcrun vtool -show-build "$APP/ClassicPod" | sed -n '1,12p'
+          /usr/libexec/PlistBuddy -c "Print" "$PL" | grep -E "DT|BuildMachine|Supported|MinimumOS"
           # Icône : l'App Store exige un catalogue d'images compilé (Assets.car + CFBundleIconName).
           mkdir -p icone/Assets.xcassets/AppIcon.appiconset
           cp ios/Resources/AppIcon.png icone/Assets.xcassets/AppIcon.appiconset/AppIcon.png
@@ -95,7 +119,9 @@ jobs:
           mkdir -p ~/.appstoreconnect/private_keys
           echo "${{ secrets.ASC_KEY_P8 }}" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
           xcrun altool --upload-app --type ios -f ClassicPod.ipa \
-            --apiKey "${{ secrets.ASC_KEY_ID }}" --apiIssuer "${{ secrets.ASC_ISSUER_ID }}"
+            --apiKey "${{ secrets.ASC_KEY_ID }}" --apiIssuer "${{ secrets.ASC_ISSUER_ID }}" 2>&1 | tee envoi.log
+          # altool peut finir sans code d'erreur malgré un refus : on vérifie le compte rendu.
+          grep -q "UPLOAD SUCCEEDED" envoi.log || { echo "::error::Envoi refusé par Apple (voir ci-dessus)"; exit 1; }
 
       - name: Nettoyage
         if: always()
