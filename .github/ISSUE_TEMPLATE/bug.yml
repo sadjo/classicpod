@@ -1,0 +1,38 @@
+name: Signaler un bug
+description: Quelque chose ne fonctionne pas comme prévu dans ClassicPod.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Ce ticket est **public** : n'y mettez ni adresse de serveur, ni identifiant, ni mot de passe.
+        Dans l'app, *Réglages → Aide → Signaler un bug ou une idée* copie un diagnostic sans donnée personnelle :
+        collez-le dans le champ prévu.
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Ce qui s'est passé
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Ce que vous attendiez
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Étapes pour le reproduire
+      placeholder: "1. …\n2. …"
+  - type: dropdown
+    id: connexion
+    attributes:
+      label: Connexion concernée
+      multiple: true
+      options: ["Synology Audio Station", "Subsonic / OpenSubsonic", "Jellyfin / Emby", "Spotify", "Sur l'iPhone (hors ligne)", "Aucune en particulier"]
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Diagnostic de l'app
+      description: Collé depuis Réglages → Aide (version, iOS, modèle, types de connexions, dernières erreurs).
+      render: text

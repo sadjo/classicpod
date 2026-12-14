@@ -154,6 +154,7 @@ struct ScreenView: View {
                 switch s.kind {
                 case .nowPlaying: NowPlayingView(theme: theme)
                 case .carousel: CarouselView(screen: s, theme: theme)
+                case .guide: GuideView(screen: s, theme: theme)
                 case .menu: MenuListView(screen: s, theme: theme)
                 }
             }

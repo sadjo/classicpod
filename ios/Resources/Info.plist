@@ -25,7 +25,11 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>spotify</string>
+		<string>mailto</string>
 	</array>
+	<!-- Adresse d'assistance (Réglages → Aide) ; vide : seuls les tickets GitHub sont proposés -->
+	<key>ClassicPodSupportEmail</key>
+	<string></string>
 	<key>ClassicPodSpotifyClientID</key>
 	<string></string>
 	<key>CFBundleDevelopmentRegion</key>

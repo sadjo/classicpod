@@ -1,0 +1,15 @@
+name: Proposer une évolution
+description: Une idée, un besoin, une amélioration pour ClassicPod.
+title: "[Évolution] "
+labels: ["évolution"]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Votre idée
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: À quoi elle vous servirait

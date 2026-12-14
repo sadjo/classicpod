@@ -1,50 +1,77 @@
-# ClassicPod
+<p align="center">
+  <img src="docs/img/icone.png" width="120" alt="Icône de ClassicPod : une molette">
+</p>
 
-Lecteur de musique pour iPhone piloté par une **molette**, à la manière des baladeurs d'autrefois.
-Il réunit dans une même interface la musique de vos serveurs et de vos services :
+<h1 align="center">ClassicPod</h1>
 
-- **Synology Audio Station** (double authentification et jeton d'appareil DSM) ;
-- **Subsonic / OpenSubsonic** (Navidrome, Airsonic, Gonic, Ampache…) ;
-- **Jellyfin / Emby** ;
-- **Spotify** (pilotage de l'app Spotify officielle : réveil, retour automatique, commande directe ; compte Premium).
+<p align="center">
+  <b>Votre musique, à la molette.</b><br>
+  Un lecteur pour iPhone qui réunit vos bibliothèques musicales dans une seule interface,<br>
+  avec la molette et les gestes des baladeurs d'autrefois.
+</p>
 
-Chaque connexion offre les mêmes écrans : Artistes, Albums (carrousel 3D), Morceaux, Genres, Playlists, Recherche,
-Favoris, écran « En cours » avec vinyle, aléatoire et répétition. Plusieurs connexions du même type sont possibles.
+<p align="center">
+  <a href="https://sadjo.github.io/classicpod/">Site</a> ·
+  <a href="https://sadjo.github.io/classicpod/documentation.html">Mode d'emploi</a> ·
+  <a href="https://sadjo.github.io/classicpod/assistance.html">Assistance</a> ·
+  <a href="https://github.com/sadjo/classicpod/issues/new/choose">Signaler un bug ou une idée</a>
+</p>
 
-Site et documentation : **https://sadjo.github.io/classicpod/**
+---
 
-> *English:* ClassicPod is a click-wheel music player for iPhone that brings together Synology Audio Station,
-> Subsonic/OpenSubsonic, Jellyfin/Emby and Spotify (remote control of the official app). Documentation is in French.
+## Pourquoi ClassicPod ?
 
-## Compiler
+Votre musique est éparpillée : un NAS à la maison, un serveur Navidrome ou Jellyfin, un compte Spotify…
+ClassicPod les rassemble derrière **une seule molette** : on tourne pour parcourir, on appuie pour écouter.
+Pas de compte à créer, pas de publicité, aucune donnée collectée.
 
-L'app est un paquet Swift (iOS 17), compilé avec [xtool](https://github.com/xtool-org/xtool) — sous Linux ou macOS.
+## Vos sources de musique
 
-```sh
-scripts/xtool.sh dev build                     # compile
-scripts/xtool.sh dev                           # compile, signe et installe sur l'iPhone branché
-```
-
-Le cœur (`ClassicPodCore` : modèle commun, connexions, réglages) se teste sans iPhone :
-
-```sh
-cd ios && swift test
-```
-
-Les essais contre de vrais serveurs se lancent avec `SUBSONIC_URL`, `SUBSONIC_USER`, `SUBSONIC_PASS`, `JELLYFIN_URL`,
-`JELLYFIN_USER`, `JELLYFIN_PASS`.
-
-## Organisation
-
-| Dossier | Contenu |
+| Service | Ce que vous retrouvez |
 |---|---|
-| `ios/Sources/ClassicPodCore` | Protocole `MusicSource`, modèle commun, adaptateurs (Audio Station, Subsonic, Jellyfin, Spotify), réglages |
-| `ios/Sources/ClassicPod` | App SwiftUI : molette, écrans, lecteur, carrousel, connexions, favoris, diagnostic |
-| `ios/Tests` | Tests du cœur (Swift Testing) |
-| `docs/` | Site et documentation (GitHub Pages) |
-| `.github/workflows` | Tests à chaque envoi ; publication sur l'App Store à chaque version (`v*`) |
+| **Synology Audio Station** | Toute la bibliothèque de votre NAS, notes, playlists (double authentification prise en charge) |
+| **Subsonic / OpenSubsonic** | Navidrome, Airsonic, Gonic, Ampache… |
+| **Jellyfin / Emby** | Votre serveur multimédia |
+| **Spotify** | Votre bibliothèque, lue par l'app Spotify et pilotée depuis ClassicPod (compte Premium) |
 
-## Licence
+Plusieurs connexions, même du même type, et l'ordre de votre choix dans le menu principal.
 
-© 2026 sadjo — tous droits réservés (voir [LICENSE](LICENSE)). Le code est consultable ; toute réutilisation
-nécessite un accord préalable.
+## Ce qui rend l'écoute agréable
+
+- **La molette** : tourner pour défiler, centre pour choisir, MENU pour revenir, appuis maintenus pour les raccourcis.
+  Tout se fait aussi au doigt.
+- **Albums et artistes en carrousel**, avec les pochettes en grand.
+- **« En cours »** façon vinyle : la molette règle la position, le volume, l'aléatoire ou la répétition.
+- **Favoris** en tête du menu principal.
+- **Sur l'iPhone** : gardez un titre, un album ou une playlist pour l'écouter sans réseau.
+- **Votre style** : couleurs, thème clair ou sombre, taille du texte, vibrations, mode plein écran.
+- **Aide intégrée** : un guide de première utilisation et une aide complète dans les réglages.
+
+## Démarrer en 3 étapes
+
+1. Ouvrez ClassicPod : le guide de première utilisation vous présente la molette.
+2. **Ajoutez une connexion** : choisissez le service, puis l'adresse et le compte.
+3. Tournez, appuyez, écoutez.
+
+Le [mode d'emploi](https://sadjo.github.io/classicpod/documentation.html) détaille chaque service et chaque réglage.
+
+## Vos données restent chez vous
+
+ClassicPod parle directement à vos serveurs et à Spotify, depuis l'iPhone. Les mots de passe et jetons sont gardés dans
+le trousseau d'iOS ; rien ne transite par un serveur de l'éditeur.
+Voir la [politique de confidentialité](https://sadjo.github.io/classicpod/confidentialite.html).
+
+## Besoin d'aide ?
+
+- Dans l'app : **Réglages → Aide**, avec l'envoi d'un signalement accompagné d'un diagnostic (sans identifiant).
+- La page [Assistance](https://sadjo.github.io/classicpod/assistance.html).
+- Les [tickets](https://github.com/sadjo/classicpod/issues/new/choose) : « Signaler un bug » ou « Proposer une évolution ».
+
+## Pour les curieux et les développeurs
+
+Compilation, organisation du code et publication : voir le **[wiki](https://github.com/sadjo/classicpod/wiki)**.
+
+---
+
+<sub>© 2026 sadjo — tous droits réservés (voir [LICENSE](LICENSE)). ClassicPod n'est affilié ni à Apple, ni à Synology,
+ni à Spotify, ni aux projets Subsonic, Navidrome, Jellyfin ou Emby.</sub>

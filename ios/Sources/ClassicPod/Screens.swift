@@ -362,6 +362,8 @@ extension AppModel {
                      chevron: true, action: { [unowned self] in push(connectionsScreen()) }),
             MenuItem(title: "Qualité", subtitle: "lecture Wi-Fi et 4G / 5G", chevron: true, action: { [unowned self] in push(qualityScreen()) }),
             MenuItem(title: "Apparence", subtitle: "écran, couleurs, vibrations, playlists", chevron: true, action: { [unowned self] in push(lookScreen()) }),
+            MenuItem(title: "Aide", subtitle: "molette, connexions, écoute, hors ligne…", chevron: true,
+                     action: { [unowned self] in push(helpScreen()) }),
             MenuItem(title: "À propos", subtitle: "version, mentions légales, confidentialité",
                      detail: "v" + appVersion, chevron: true, action: { [unowned self] in push(aboutScreen()) }),
         ] }

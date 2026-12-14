@@ -1,0 +1,94 @@
+#if os(iOS)
+import ClassicPodCore
+import UIKit
+
+// Assistance : e-mail préremplis (adresse d'assistance de l'Info.plist, clé ClassicPodSupportEmail) et tickets GitHub.
+// Le diagnostic joint ne contient ni adresse de serveur, ni identifiant, ni mot de passe.
+
+extension AppModel {
+    static let issuesURL = "https://github.com/sadjo/classicpod/issues/new/choose"
+
+    /// Adresse d'assistance (vide : seuls les tickets GitHub sont proposés).
+    var supportEmail: String? {
+        let v = (Bundle.main.object(forInfoDictionaryKey: "ClassicPodSupportEmail") as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
+        return v.contains("@") ? v : nil
+    }
+
+    /// Lignes « Assistance » de l'écran Aide.
+    func supportItems() -> [MenuItem] {
+        var items: [MenuItem] = []
+        if supportEmail != nil {
+            items.append(MenuItem(title: "Contacter l'assistance", subtitle: "e-mail", chevron: true,
+                                  action: { [unowned self] in mail(subject: "Assistance", intro: "Votre question :", diagnostic: false) }))
+            items.append(MenuItem(title: "Signaler un bug", subtitle: "e-mail avec un diagnostic (sans identifiant)", chevron: true,
+                                  action: { [unowned self] in
+                mail(subject: "Bug", intro: "Ce qui s'est passé :\n\n\nCe que vous attendiez :\n\n\nÉtapes pour le reproduire :\n1. \n2. \n", diagnostic: true)
+            }))
+            items.append(MenuItem(title: "Proposer une évolution", subtitle: "e-mail", chevron: true,
+                                  action: { [unowned self] in mail(subject: "Évolution", intro: "Votre idée :\n\n\nÀ quoi elle vous servirait :\n", diagnostic: false) }))
+        }
+        items.append(MenuItem(title: supportEmail == nil ? "Signaler un bug ou une idée" : "Tickets GitHub",
+                              subtitle: "github.com · compte GitHub requis · public", chevron: true,
+                              action: { [unowned self] in
+            UIPasteboard.general.string = diagnosticText()
+            if let u = URL(string: Self.issuesURL) { UIApplication.shared.open(u) }
+            show("Diagnostic copié : collez-le dans le ticket")
+        }))
+        return items
+    }
+
+    /// Ouvre l'app Mail avec un message prérempli ; sans compte Mail, l'adresse est copiée.
+    func mail(subject: String, intro: String, diagnostic: Bool) {
+        guard let to = supportEmail else { return }
+        var body = intro + "\n\n"
+        if diagnostic { body += "— Diagnostic (vous pouvez le relire et le modifier) —\n" + diagnosticText() }
+        var c = URLComponents(); c.scheme = "mailto"; c.path = to
+        c.queryItems = [URLQueryItem(name: "subject", value: "ClassicPod v\(appVersion) — " + subject), URLQueryItem(name: "body", value: body)]
+        if let u = c.url, UIApplication.shared.canOpenURL(u) {
+            UIApplication.shared.open(u)
+        } else {
+            UIPasteboard.general.string = to
+            show("Pas de compte Mail : adresse \(to) copiée")
+        }
+    }
+
+    /// Diagnostic : versions, appareil, types de connexions et leur état, dernières erreurs (adresses masquées).
+    func diagnosticText() -> String {
+        var sys = utsname(); uname(&sys)
+        let model = withUnsafeBytes(of: &sys.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        var edition = "App Store"
+        var lines = [
+            "ClassicPod \(appVersion) (\(build)), édition \(edition)",
+            "iOS \(UIDevice.current.systemVersion), \(model)",
+            "Réseau : " + (network.online ? (player.onCellular ? "4G / 5G" : "Wi-Fi") : "aucun"),
+            "Connexions : " + (connections.isEmpty ? "aucune" : connections.map { c in
+                let state: String
+                switch c.health {
+                case .ok: state = "ok"; case .slow: state = "lente"; case .unreachable: state = "injoignable"
+                case .login: state = "connexion requise"; case .unknown: state = c.connected ? "non vérifiée" : "non connectée"
+                }
+                return "\(c.kind.label) (\(state))"
+            }.joined(separator: ", ")),
+            "Sur l'iPhone : \(offline.index.keptTracks.count) titre(s), \(offline.pendingCount) en attente",
+        ]
+        let errors = connections.flatMap { c in c.errors.map { (c.kind.label, $0) } }.sorted { $0.1.date > $1.1.date }.prefix(5)
+        if !errors.isEmpty {
+            let f = DateFormatter(); f.dateFormat = "dd/MM HH:mm"
+            lines.append("Dernières erreurs :")
+            lines += errors.map { kind, e in "• \(f.string(from: e.date)) \(kind) — \(e.context) : \(Self.scrub(e.message))" }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Masque les adresses (URL, IP, e-mails) d'un message d'erreur.
+    static func scrub(_ s: String) -> String {
+        var t = s
+        for p in [#"[a-zA-Z][a-zA-Z0-9+.-]*://[^\s)»"]+"#, #"\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b"#, #"[^\s@]+@[^\s@]+\.[a-z]{2,}"#,
+                  #"\b[a-z0-9-]+(\.[a-z0-9-]+)+\.(fr|com|net|org|me|io|de|eu|lan|local)\b"#] {
+            t = t.replacingOccurrences(of: p, with: "[adresse]", options: [.regularExpression, .caseInsensitive])
+        }
+        return t
+    }
+}
+#endif

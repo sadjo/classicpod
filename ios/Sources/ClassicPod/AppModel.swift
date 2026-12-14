@@ -28,11 +28,13 @@ struct MenuItem: Identifiable {
 /// Un écran de la pile : menu (chargé éventuellement depuis le NAS) ou « En cours ».
 @MainActor @Observable
 final class Screen: Identifiable {
-    enum Kind { case menu, nowPlaying, carousel }
+    enum Kind { case menu, nowPlaying, carousel, guide }
     let id = UUID()
     var title: String
     var kind: Kind
     var items: [MenuItem] = []
+    /// Pages d'une fiche (guide de première utilisation, aide).
+    var guide: [GuidePage] = []
     var selection = 0 { didSet { if selection != oldValue { selectionChanged?() } } }
     @ObservationIgnored var selectionChanged: (@MainActor () -> Void)?
     var offset = 0
@@ -158,6 +160,7 @@ final class AppModel {
         player.restore()
         stack = [homeScreen()]
         watch(stack[0])
+        if !settings.guideSeen { stack.append(onboardingScreen()) }   // première utilisation
         warmConnections()
     }
 
