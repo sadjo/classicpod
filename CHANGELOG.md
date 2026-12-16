@@ -3,7 +3,7 @@
 Les évolutions de l'app publiée sur l'App Store, version par version. Les fonctions à venir sont sur la
 [feuille de route](ROADMAP.md).
 
-## 1.1 — en préparation
+## 1.1 — 16 décembre 2026
 
 **Nouveautés**
 - **Synology Audio Station : choix des bibliothèques affichées.** Réglages → Connexions → votre connexion Synology →
