@@ -111,6 +111,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var carouselStyle: CarouselStyle = .troisD
     public var wheelSensitivity: WheelSensitivity = .normale
     public var textSize: TextSize = .petit
+    /// Photos d'artistes depuis Internet (Deezer) ; nil = valeur de l'édition (perso : oui, App Store : non).
+    public var artistPhotos: Bool? = nil
     // Playlists
     public var defaultOrder: PlaylistOrder = .playlist
     public var deezerOrder: PlaylistOrder = .recents
@@ -156,6 +158,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         carouselStyle = (try? c.decode(CarouselStyle.self, forKey: .carouselStyle)) ?? d.carouselStyle
         wheelSensitivity = (try? c.decode(WheelSensitivity.self, forKey: .wheelSensitivity)) ?? d.wheelSensitivity
         textSize = (try? c.decode(TextSize.self, forKey: .textSize)) ?? d.textSize
+        artistPhotos = try? c.decode(Bool.self, forKey: .artistPhotos)
         // Ancien réglage « Vibrations : Non » repris comme niveau « Non ».
         hapticLevel = (try? c.decode(HapticLevel.self, forKey: .hapticLevel)) ?? (haptics ? d.hapticLevel : .non)
         defaultOrder = (try? c.decode(PlaylistOrder.self, forKey: .defaultOrder)) ?? d.defaultOrder

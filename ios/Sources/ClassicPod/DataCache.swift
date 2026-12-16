@@ -96,35 +96,36 @@ extension AppModel {
     // MARK: - Données d'une connexion (mêmes fonctions pour tous les services)
 
     func dArtists(_ c: Connection) async throws -> [ArtistItem] {
-        try await cached("\(c.id)|artists") { try await call(c) { try await $0.artists() } }
+        try await cached("\(c.cacheKey)|artists") { try await call(c) { try await $0.artists() } }
     }
     func dAlbums(_ c: Connection, artist: ArtistItem? = nil, genre: GenreItem? = nil) async throws -> [AlbumItem] {
-        try await cached("\(c.id)|albums|\(artist?.id.raw ?? "")|\(genre?.id.raw ?? "")") {
+        try await cached("\(c.cacheKey)|albums|\(artist?.id.raw ?? "")|\(genre?.id.raw ?? "")") {
             try await call(c) { try await $0.albums(artist: artist, genre: genre) }
         }
     }
     func dAlbumTracks(_ c: Connection, _ al: AlbumItem) async throws -> [Track] {
-        try await cached("\(c.id)|album|\(al.id.raw)") { try await call(c) { try await $0.tracks(album: al) } }
+        try await cached("\(c.cacheKey)|album|\(al.id.raw)") { try await call(c) { try await $0.tracks(album: al) } }
     }
     func dTracks(_ c: Connection, artist: ArtistItem? = nil, genre: GenreItem? = nil) async throws -> [Track] {
-        try await cached("\(c.id)|tracks|\(artist?.id.raw ?? "")|\(genre?.id.raw ?? "")") {
+        try await cached("\(c.cacheKey)|tracks|\(artist?.id.raw ?? "")|\(genre?.id.raw ?? "")") {
             try await call(c) { try await $0.tracks(artist: artist, genre: genre) }
         }
     }
     func dGenres(_ c: Connection) async throws -> [GenreItem] {
-        try await cached("\(c.id)|genres") { try await call(c) { try await $0.genres() } }
+        try await cached("\(c.cacheKey)|genres") { try await call(c) { try await $0.genres() } }
     }
     func dPlaylists(_ c: Connection) async throws -> [PlaylistItem] {
-        try await cached("\(c.id)|playlists") { try await call(c) { try await $0.playlists() } }
+        try await cached("\(c.cacheKey)|playlists") { try await call(c) { try await $0.playlists() } }
     }
     func dPlaylistTracks(_ c: Connection, _ p: PlaylistItem) async throws -> [Track] {
-        try await cached("\(c.id)|playlist|\(p.id.raw)") { try await call(c) { try await $0.tracks(playlist: p) } }
+        try await cached("\(c.cacheKey)|playlist|\(p.id.raw)") { try await call(c) { try await $0.tracks(playlist: p) } }
     }
 
     /// Ouvre les connexions HTTPS (démarrage, retour au premier plan) : la première requête n'attend plus la poignée de main.
     func warmConnections() {
         checkAll()
         offline.resume()                       // titres « Sur l'iPhone » encore à télécharger
+        checkFavorites()                       // favoris disparus ou renumérotés
         for c in connections where c.connected {
             if let src = c.source as? AudioStationSource { let cl = src.client; Task.detached(priority: .utility) { await cl.warmUp() } }
             warm { [unowned self] in _ = try await dPlaylists(c) }

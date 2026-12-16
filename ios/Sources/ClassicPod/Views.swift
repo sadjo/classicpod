@@ -41,8 +41,43 @@ struct RootView: View {
             // SwiftUI applique lui-même les marges.
             GeometryReader { g in
                 let w = g.size.width
-                // Diamètre de la molette selon la largeur seule : identique en mode normal et immersif.
-                let d = min(w * 0.74, g.size.height * 0.45)
+                // Diamètre de la molette : 67 % du petit côté du téléphone, le même en portrait et en paysage
+                // (≈ 264 pt sur un iPhone 16), réduit seulement si la hauteur manque.
+                let shortSide = min(w + g.safeAreaInsets.leading + g.safeAreaInsets.trailing,
+                                    g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom)
+                let wheel = shortSide * 0.672
+                if w > g.size.height {
+                    // Paysage : écran à gauche, molette à droite (à portée de pouce).
+                    let h = g.size.height
+                    let d = min(h * 0.86, wheel)
+                    let gap = w * 0.03, pad: CGFloat = immersive ? 6 : 16
+                    // Molette centrée entre l'écran et le bord du téléphone (marge, zone de sécurité comprise) ;
+                    // l'écran garde sa largeur.
+                    let shift = max(0, (pad + g.safeAreaInsets.trailing - gap) / 2)
+                    HStack(spacing: gap) {
+                        ScreenView(theme: theme)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.black.opacity(0.55), lineWidth: 2))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        ClickWheel(theme: theme)
+                            .frame(width: d, height: d)
+                            .offset(x: shift)
+                    }
+                    .padding(.vertical, immersive ? 6 : 14)
+                    .padding(.horizontal, pad)
+                    .background {
+                        if !immersive {
+                            // Corps de l'appareil jusqu'au bord droit du téléphone (la molette y déborde de la zone de sécurité).
+                            RoundedRectangle(cornerRadius: 34, style: .continuous)
+                                .fill(LinearGradient(colors: [theme.bodyTop, theme.bodyBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .padding(2)
+                                .padding(.trailing, -g.safeAreaInsets.trailing)
+                        }
+                    }
+                    .onAppear { model.safeInsets = g.safeAreaInsets }
+                    .onChange(of: g.safeAreaInsets) { _, v in model.safeInsets = v }
+                } else {
+                let d = min(wheel, g.size.height * 0.45)
                 VStack(spacing: 0) {
                     ScreenView(theme: theme)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -65,6 +100,7 @@ struct RootView: View {
                 }
                 .onAppear { model.safeInsets = g.safeAreaInsets }
                 .onChange(of: g.safeAreaInsets) { _, v in model.safeInsets = v }
+                }
             }
 
             VolumeHost(view: model.player.systemVolume.view).frame(width: 1, height: 1).opacity(0.01)
@@ -94,6 +130,8 @@ struct RootView: View {
             case .search(let id): SearchSheet(connectionID: id)
             case .rename(let id): RenameSheet(connectionID: id)
             case .addConnection: AddConnectionSheet()
+            case .gatewayAddress:
+                EmptyView()
             }
         }
     }
@@ -177,6 +215,11 @@ struct TitleBar: View {
                 .frame(maxWidth: .infinity, alignment: theme.classic ? .leading : .center)
             // Mode immersif (barre d'état masquée) : niveau de la batterie à côté de l'état de lecture.
             if model.settings.immersive { BatteryIndicator(battery: model.battery, theme: theme) }
+            // Titre en cours de chargement : petit indicateur discret (l'écran « En cours » ne bouge plus).
+            if model.player.buffering, model.player.errorMessage == nil {
+                ProgressView().controlSize(.mini).tint(theme.muted).scaleEffect(theme.scale)
+                    .transition(.opacity)
+            }
             // Appui sur l'indicateur de lecture : ouvre « En cours » (zone de toucher agrandie).
             Image(systemName: model.player.isPlaying ? "play.fill" : "pause.fill")
                 .font(.system(size: 11 * theme.scale)).opacity(model.player.current == nil ? 0 : 1)
@@ -206,7 +249,8 @@ struct MenuListView: View {
 
     var body: some View {
         GeometryReader { g in
-            let visible = theme.visibleRows
+            // Moins de lignes si l'écran est bas (paysage) : lignes d'au moins 40 pt à la taille de texte choisie.
+            let visible = max(3, min(theme.visibleRows, Int(g.size.height / (40 * theme.scale))))
             let rowH = g.size.height / CGFloat(visible)
             let idx = screen.letterIndex
             let showBar = idx.isUseful && screen.items.count > visible * 2
@@ -347,6 +391,20 @@ struct MenuRow: View {
                         MenuIconView(icon: icon, ink: ink, fill: rowFill).frame(width: 21 * theme.scale, height: 21 * theme.scale)
                     }
                     Text(item.title).font(.system(size: 17 * theme.scale)).foregroundStyle(ink).lineLimit(1)
+                    // Favori, gardé sur l'iPhone, présent sur le NAS : juste après le titre.
+                    if let marks = item.marks?(), !marks.isEmpty {
+                        HStack(spacing: 4 * theme.scale) {
+                            ForEach(marks, id: \.self) { m in
+                                switch m {
+                                case .favorite: Image(systemName: "star.fill").font(.system(size: 11 * theme.scale)).foregroundStyle(selected ? ink : Color(hex: "F5B82E"))
+                                case .phone: Image(systemName: "iphone").font(.system(size: 12 * theme.scale)).foregroundStyle(muted)
+                                case .pending: Image(systemName: "arrow.down.circle").font(.system(size: 11 * theme.scale)).foregroundStyle(muted)
+                                case .nas: MenuIconView(icon: .source(.audioStation), ink: ink, fill: rowFill).frame(width: 15 * theme.scale, height: 15 * theme.scale)
+                                }
+                            }
+                        }
+                        .layoutPriority(1)
+                    }
                 }
                 if let sub = item.subtitle {
                     Text(sub).font(.system(size: 11 * theme.scale)).foregroundStyle(muted).lineLimit(1)
@@ -408,6 +466,17 @@ extension NowPlayingView {
     /// Hauteur commune : barre d'avancement, barre de volume, pastilles.
     static let controlHeight: CGFloat = 22
     static let barInset: CGFloat = iconWidth + 8
+    /// Épaisseur visible des barres d'avancement et de volume, active ou non (la zone tactile garde controlHeight).
+    static let barThickness: CGFloat = 6
+
+    /// Côté de la pochette : 42 % de la hauteur, moins si le reste de l'écran (textes à la taille choisie, barres,
+    /// pastilles, espacements) ne tiendrait plus en dessous ; limitée aussi par la largeur (pochette + vinyle).
+    static func coverSide(in size: CGSize, scale: CGFloat) -> CGFloat {
+        let h = size.height
+        let texts = 57 * 1.2 * scale + 12                      // titre, artiste, album, étiquette de source et « n sur m »
+        let rest = 24 + h * 0.025 * 5 + texts + 40 + controlHeight * 2 + 6
+        return max(60, min(h * 0.42, h - rest, (size.width - 32) / 1.52))
+    }
     /// Pastille d'un mode de lecture. Sélectionnée (réglée par la molette) : fond sombre encadré de la couleur de
     /// sélection. Texte clair et gras si le mode est actif, plus sombre et fin s'il est inactif.
     func modeChip(_ icon: String, _ title: String, _ value: String, on: Bool, focused: Bool) -> some View {
@@ -463,7 +532,7 @@ struct Vinyl: View {
                     .frame(width: d * (0.96 - CGFloat(i) * 0.042), height: d * (0.96 - CGFloat(i) * 0.042))
             }
             // Étiquette : la pochette en rond.
-            AsyncImage(url: coverURL) { img in img.resizable().scaledToFill() } placeholder: { theme.accent }
+            RemoteImage(url: coverURL) { img in img.resizable().scaledToFill() } placeholder: { theme.accent }
                 .frame(width: d * 0.36, height: d * 0.36)
                 .clipShape(Circle())
                 .overlay(Circle().stroke(Color.black.opacity(0.5), lineWidth: 1))
@@ -496,109 +565,46 @@ struct NowPlayingView: View {
         let p = model.player
         GeometryReader { g in
             if let song = p.current {
-                VStack(spacing: g.size.height * 0.025) {
-                    // Pochette décalée à gauche, vinyle qui sort à droite (étiquette = pochette) et tourne pendant la lecture.
-                    let side = g.size.height * 0.42
-                    ZStack {
-                        Vinyl(coverURL: p.coverURL, playing: p.audible, theme: theme)   // tourne quand le son sort
-                            .frame(width: side * 0.94, height: side * 0.94)
-                            .offset(x: side * 0.3)
-                        AsyncImage(url: p.coverURL) { img in img.resizable().scaledToFill() } placeholder: {
-                            ZStack { theme.chip; Image(systemName: "music.note").font(.system(size: 40)).foregroundStyle(theme.muted) }
-                        }
-                        .frame(width: side, height: side)
-                        // Fond opaque : le disque ne se voit pas à travers la pochette pendant son chargement.
-                        .background(theme.screenBackground)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .shadow(color: .black.opacity(0.35), radius: 6, x: 3, y: 3)
-                        .offset(x: -side * 0.22)
-                    }
-                    .frame(width: side * 1.52, height: side)
-                    // Titre indisponible : message sur la pochette (en bas de l'écran, il sortait du cadre).
-                    .overlay(alignment: .bottom) {
-                        if let e = p.errorMessage {
-                            VStack(spacing: 3) {
-                                Text(e).font(.system(size: 12 * theme.scale, weight: .semibold)).foregroundStyle(.red)
-                                    .lineLimit(5).minimumScaleFactor(0.8).multilineTextAlignment(.center)
-                                Text(p.pendingSkip ? "appui central : réessayer · titre suivant dans \(p.skipDelay) s" : "appui central : réessayer")
-                                    .font(.system(size: 10 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1).minimumScaleFactor(0.7)
+                if g.size.width > g.size.height * 1.3 {
+                    // Paysage : une ligne (pochette et vinyle sur toute la hauteur disponible ; titre, artiste, album,
+                    // source, position), puis l'avancement, le volume, l'aléatoire et la répétition sur toute la largeur.
+                    VStack(spacing: 10) {
+                        // Pochette du haut de l'écran jusqu'à la barre d'avancement (limitée en largeur pour laisser au
+                        // moins 40 % de la ligne au texte).
+                        GeometryReader { row in
+                            let side = max(40, min(row.size.height, row.size.width * 0.6 / 1.52))
+                            HStack(spacing: 14) {
+                                coverBlock(p, side: side, maxWidth: row.size.width * 0.6)
+                                // Éléments répartis sur la hauteur de la pochette (espaces égaux entre eux).
+                                info(song, p, leading: true, sourceOnOwnLine: true, titleLines: 2)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .frame(height: side)
                             }
-                            .padding(.horizontal, 10).padding(.vertical, 7)
-                            .frame(width: min(g.size.width - 32, side * 1.6))
-                            .background(theme.screenBackground.opacity(0.94), in: RoundedRectangle(cornerRadius: 8))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.red.opacity(0.5), lineWidth: 1))
-                            .padding(.bottom, 6)
+                            .frame(width: row.size.width, height: row.size.height)
                         }
+                        .frame(maxHeight: .infinity)
+                        // Barres de 6 pt centrées dans 22 pt : 2 pt entre elles donnent le même écart visible (18 pt)
+                        // qu'entre le volume et les pastilles (10 pt d'espacement).
+                        VStack(spacing: 2) { bars(p) }
+                        chips(p).padding(.horizontal, NowPlayingView.barInset)   // sous les barres, alignés sur leurs bords
                     }
-                    .offset(x: coverDrag)
-                    .contentShape(Rectangle())
-                    // Toucher la pochette ou le disque : lecture / pause. Glisser à gauche : suivant ; à droite : précédent.
-                    .onTapGesture { Haptics.click(); p.togglePlayPause() }
-                    .gesture(DragGesture(minimumDistance: 15)
-                        .onChanged { v in if abs(v.translation.width) > abs(v.translation.height) { coverDrag = v.translation.width * 0.4 } }
-                        .onEnded { v in
-                            let dx = v.translation.width
-                            if abs(dx) > 50 && abs(dx) > abs(v.translation.height) {
-                                Haptics.click()
-                                if dx < 0 { p.next() } else { p.previous(restartFirst: false) }
-                            }
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { coverDrag = 0 }
-                        })
-                    VStack(spacing: 2) {
-                        Text(song.displayTitle).font(.system(size: 18 * theme.scale, weight: .bold)).lineLimit(1)
-                        Text(song.artist).font(.system(size: 14 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1)
-                        Text([song.album, model.sourceName(song.id), p.remote != nil ? p.remoteDevice.map { "sur " + $0 } : nil].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                            .font(.system(size: 13 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1)
-                        Text("\(p.index + 1) sur \(p.queue.count)").font(.system(size: 12 * theme.scale)).foregroundStyle(theme.muted).padding(.top, 2)
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    let gap = g.size.height * 0.025
+                    VStack(spacing: gap) {
+                        // Taille réduite si le texte est grand : titre, barres et pastilles restent toujours visibles.
+                        let side = NowPlayingView.coverSide(in: g.size, scale: theme.scale)
+                        coverBlock(p, side: side, maxWidth: g.size.width - 32)
+                        info(song, p)
+                        // Barres de 6 pt centrées dans 22 pt : 8 pt de moins entre elles pour le même écart visible
+                        // qu'entre le volume et les pastilles.
+                        VStack(spacing: gap - 8) { bars(p) }
+                        chips(p).padding(.horizontal, NowPlayingView.barInset)   // alignés sur les bords de la barre de volume
                     }
-                    .foregroundStyle(theme.ink)
-                    // Avancement continu : redessiné à chaque image pendant la lecture (position interpolée).
-                    TimelineView(.animation(paused: !p.isPlaying || p.scrubTarget != nil)) { ctx in
-                        let t = p.displayTime(at: ctx.date)
-                        VStack(spacing: 3) {
-                            HStack {
-                                Text(formatDuration(t)); Spacer(); Text("−" + formatDuration(max(p.duration - t, 0)))
-                            }.font(.system(size: 12).monospacedDigit()).foregroundStyle(theme.muted)
-                            Bar(value: p.duration > 0 ? t / p.duration : 0, active: p.wheelMode == .position, theme: theme,
-                                animated: !p.isPlaying || p.scrubTarget != nil) { f, done in
-                                p.wheelMode = .position
-                                if done { p.seek(to: f * p.duration) }           // recherche au lâcher (flux réseau)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, NowPlayingView.barInset)   // même largeur que la barre de volume
-                    .opacity(p.wheelMode == .position ? 1 : 0.5)
-                    HStack(spacing: 8) {
-                        Image(systemName: "speaker.fill").font(.system(size: 11)).frame(width: NowPlayingView.iconWidth)
-                        Bar(value: Double(p.volume), active: p.wheelMode == .volume, theme: theme) { f, _ in
-                            p.wheelMode = .volume
-                            p.systemVolume.set(Float(f))
-                        }
-                        Image(systemName: "speaker.wave.3.fill").font(.system(size: 11)).frame(width: NowPlayingView.iconWidth)
-                    }
-                    .foregroundStyle(theme.muted)
-                    .opacity(p.wheelMode == .volume ? 1 : 0.5)
-                    // Aléatoire et répétition : sélectionnés par l'appui central, réglés en tournant la molette.
-                    HStack(spacing: 8) {
-                        // Toucher une pastille : la sélectionne et change sa valeur.
-                        modeChip("shuffle", "Aléatoire", p.shuffle ? "Oui" : "Non", on: p.shuffle, focused: p.wheelMode == .shuffle)
-                            .onTapGesture { Haptics.click(); p.wheelMode = .shuffle; p.setShuffle(!p.shuffle) }
-                        modeChip(p.repeatMode == .one ? "repeat.1" : "repeat", "Répétition", p.repeatMode.label,
-                                 on: p.repeatMode != .off, focused: p.wheelMode == .repeatMode)
-                            .onTapGesture {
-                                Haptics.click(); p.wheelMode = .repeatMode
-                                let all = Player.RepeatMode.allCases
-                                p.setRepeat(all[((all.firstIndex(of: p.repeatMode) ?? 0) + 1) % all.count])
-                            }
-                    }
-                    .padding(.horizontal, NowPlayingView.barInset)   // alignés sur les bords de la barre de volume
-                    if p.errorMessage == nil, p.buffering {
-                        HStack(spacing: 6) { ProgressView().controlSize(.mini); Text("Chargement…") }
-                            .font(.caption).foregroundStyle(theme.muted)
-                    }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .padding(.horizontal, 16).padding(.vertical, 12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 VStack(spacing: 4) {
                     Text("Rien en lecture").font(.headline)
@@ -607,6 +613,168 @@ struct NowPlayingView: View {
                 .foregroundStyle(theme.ink).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+    }
+
+    /// Pochette décalée à gauche, vinyle qui sort à droite (étiquette = pochette) et tourne pendant la lecture.
+    @ViewBuilder private func coverBlock(_ p: Player, side: CGFloat, maxWidth: CGFloat) -> some View {
+            ZStack {
+                Vinyl(coverURL: p.coverURL, playing: p.audible, theme: theme)   // tourne quand le son sort
+                    .frame(width: side * 0.94, height: side * 0.94)
+                    .offset(x: side * 0.3)
+                RemoteImage(url: p.coverURL) { img in img.resizable().scaledToFill() } placeholder: {
+                    ZStack { theme.chip; Image(systemName: "music.note").font(.system(size: 40)).foregroundStyle(theme.muted) }
+                }
+                .frame(width: side, height: side)
+                // Fond opaque : le disque ne se voit pas à travers la pochette pendant son chargement.
+                .background(theme.screenBackground)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .shadow(color: .black.opacity(0.35), radius: 6, x: 3, y: 3)
+                .offset(x: -side * 0.22)
+            }
+            .frame(width: side * 1.52, height: side)
+            // Titre indisponible : message sur la pochette (en bas de l'écran, il sortait du cadre).
+            .overlay(alignment: .bottom) {
+                if let e = p.errorMessage {
+                    VStack(spacing: 3) {
+                        Text(e).font(.system(size: 12 * theme.scale, weight: .semibold)).foregroundStyle(.red)
+                            .lineLimit(5).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                        Text(p.pendingSkip ? "appui central : réessayer · titre suivant dans \(p.skipDelay) s" : "appui central : réessayer")
+                            .font(.system(size: 10 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .padding(.horizontal, 10).padding(.vertical, 7)
+                    .frame(width: min(maxWidth, side * 1.6))
+                    .background(theme.screenBackground.opacity(0.94), in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.red.opacity(0.5), lineWidth: 1))
+                    .padding(.bottom, 6)
+                }
+            }
+            .offset(x: coverDrag)
+            .contentShape(Rectangle())
+            // Toucher la pochette ou le disque : lecture / pause. Glisser à gauche : suivant ; à droite : précédent.
+            .onTapGesture { Haptics.click(); p.togglePlayPause() }
+            .gesture(DragGesture(minimumDistance: 15)
+                .onChanged { v in if abs(v.translation.width) > abs(v.translation.height) { coverDrag = v.translation.width * 0.4 } }
+                .onEnded { v in
+                    let dx = v.translation.width
+                    if abs(dx) > 50 && abs(dx) > abs(v.translation.height) {
+                        Haptics.click()
+                        if dx < 0 { p.next() } else { p.previous(restartFirst: false) }
+                    }
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { coverDrag = 0 }
+                })
+    }
+
+    /// Titre, artiste, album · source, position dans la file.
+    @ViewBuilder private func info(_ song: Track, _ p: Player, leading: Bool = false, title: Bool = true,
+                                   sourceOnOwnLine: Bool = false, titleLines: Int = 1) -> some View {
+            let conn = model.connection(song.id.source)
+            let device = p.remote != nil ? p.remoteDevice.map { "sur " + $0 } : nil
+            let position = Text("\(p.index + 1) sur \(p.queue.count)").font(.system(size: 12 * theme.scale)).foregroundStyle(theme.muted)
+            VStack(alignment: leading ? .leading : .center, spacing: 2) {
+                if title {
+                    Text(song.displayTitle).font(.system(size: 18 * theme.scale, weight: .bold)).lineLimit(titleLines)
+                        .multilineTextAlignment(leading ? .leading : .center).fixedSize(horizontal: false, vertical: true)
+                }
+                if sourceOnOwnLine { Spacer(minLength: 0) }
+                Text(song.artist).font(.system(size: 14 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1)
+                if sourceOnOwnLine { Spacer(minLength: 0) }
+                if !song.album.isEmpty {
+                    // Paysage : jusqu'à 2 lignes, comme le titre.
+                    Text(song.album).font(.system(size: 13 * theme.scale)).foregroundStyle(theme.muted).lineLimit(titleLines)
+                        .multilineTextAlignment(leading ? .leading : .center).fixedSize(horizontal: false, vertical: true)
+                }
+                // Source : étiquette colorée selon le service (et appareil Spotify Connect à côté).
+                if sourceOnOwnLine {
+                    if !song.album.isEmpty { Spacer(minLength: 0) }
+                    HStack(spacing: 6) {
+                        if let conn { SourceTag(name: conn.name, kind: conn.kind, scale: theme.scale) }
+                        if let device { Text(device).font(.system(size: 12 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1) }
+                    }
+                    Spacer(minLength: 0)
+                    position
+                } else {
+                    HStack(spacing: 6) {
+                        if let conn { SourceTag(name: conn.name, kind: conn.kind, scale: theme.scale) }
+                        if let device { Text(device).font(.system(size: 12 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1) }
+                        position
+                    }
+                    .padding(.top, 3)
+                }
+            }
+            .foregroundStyle(theme.ink)
+    }
+
+    /// Avancement et volume.
+    @ViewBuilder private func bars(_ p: Player) -> some View {
+            // Avancement continu : redessiné à chaque image pendant la lecture (position interpolée).
+            TimelineView(.animation(paused: !p.isPlaying || p.scrubTarget != nil)) { ctx in
+                let t = p.displayTime(at: ctx.date)
+                VStack(spacing: 3) {
+                    HStack {
+                        Text(formatDuration(t)); Spacer(); Text("−" + formatDuration(max(p.duration - t, 0)))
+                    }.font(.system(size: 12).monospacedDigit()).foregroundStyle(theme.muted)
+                    Bar(value: p.duration > 0 ? t / p.duration : 0, active: p.wheelMode == .position, theme: theme,
+                        animated: !p.isPlaying || p.scrubTarget != nil) { f, done in
+                        p.wheelMode = .position
+                        if done { p.seek(to: f * p.duration) }           // recherche au lâcher (flux réseau)
+                    }
+                }
+            }
+            .padding(.horizontal, NowPlayingView.barInset)   // même largeur que la barre de volume
+            .opacity(p.wheelMode == .position ? 1 : 0.5)
+            HStack(spacing: 8) {
+                Image(systemName: "speaker.fill").font(.system(size: 11)).frame(width: NowPlayingView.iconWidth)
+                Bar(value: Double(p.volume), active: p.wheelMode == .volume, theme: theme) { f, _ in
+                    p.wheelMode = .volume
+                    p.systemVolume.set(Float(f))
+                }
+                Image(systemName: "speaker.wave.3.fill").font(.system(size: 11)).frame(width: NowPlayingView.iconWidth)
+            }
+            .foregroundStyle(theme.muted)
+            .opacity(p.wheelMode == .volume ? 1 : 0.5)
+    }
+
+    /// Aléatoire et répétition.
+    @ViewBuilder private func chips(_ p: Player) -> some View {
+            // Aléatoire et répétition : sélectionnés par l'appui central, réglés en tournant la molette.
+            HStack(spacing: 8) {
+                // Toucher une pastille : la sélectionne et change sa valeur.
+                modeChip("shuffle", "Aléatoire", p.shuffle ? "Oui" : "Non", on: p.shuffle, focused: p.wheelMode == .shuffle)
+                    .onTapGesture { Haptics.click(); p.wheelMode = .shuffle; p.setShuffle(!p.shuffle) }
+                modeChip(p.repeatMode == .one ? "repeat.1" : "repeat", "Répétition", p.repeatMode.label,
+                         on: p.repeatMode != .off, focused: p.wheelMode == .repeatMode)
+                    .onTapGesture {
+                        Haptics.click(); p.wheelMode = .repeatMode
+                        let all = Player.RepeatMode.allCases
+                        p.setRepeat(all[((all.firstIndex(of: p.repeatMode) ?? 0) + 1) % all.count])
+                    }
+            }
+    }
+}
+
+/// Étiquette de la source d'un titre : nom de la connexion sur la couleur du service.
+struct SourceTag: View {
+    let name: String
+    let kind: SourceKind
+    var scale: CGFloat = 1
+
+    static func colors(_ k: SourceKind) -> (bg: Color, fg: Color) {
+        switch k {
+        case .audioStation: (Color(hex: "8EE07A"), Color(hex: "143D0C"))     // vert clair
+        case .subsonic: (Color(hex: "F08A24"), .white)                       // orange
+        case .deezer: (Color(hex: "A238FF"), .white)                         // violet
+        case .spotify: (Color(hex: "13723A"), .white)                        // vert foncé
+        case .jellyfin: (Color(hex: "2F7BEA"), .white)                       // bleu
+        case .local: (Color(hex: "6B6F7A"), .white)                          // gris
+        }
+    }
+
+    var body: some View {
+        let c = Self.colors(kind)
+        Text(name).font(.system(size: 11 * scale, weight: .semibold)).lineLimit(1)
+            .foregroundStyle(c.fg)
+            .padding(.horizontal, 7 * scale).padding(.vertical, 2 * scale)
+            .background(c.bg, in: Capsule())
     }
 }
 
@@ -625,6 +793,9 @@ struct Bar: View {
     var body: some View {
         GeometryReader { g in
             let v = max(0, min(1, dragValue ?? value))
+            // Barre fine, de même épaisseur active ou non (la barre active se distingue par son opacité) ;
+            // zone tactile pleine hauteur.
+            let thick = NowPlayingView.barThickness
             ZStack(alignment: .leading) {
                 // Remplissage découpé par la forme arrondie de la barre : au début, il suit l'arrondi (pas de trait).
                 ZStack(alignment: .leading) {
@@ -633,8 +804,10 @@ struct Bar: View {
                         .frame(width: g.size.width * v)
                         .animation(dragValue == nil && animated ? .easeOut(duration: 0.2) : nil, value: v)
                 }
+                .frame(height: thick)
                 .clipShape(Capsule())
             }
+            .frame(width: g.size.width, height: g.size.height)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { d in
                 guard let onScrub else { return }
@@ -648,5 +821,43 @@ struct Bar: View {
         }
         .frame(height: height)
     }
+}
+#endif
+
+#if os(iOS)
+/// Image distante pour « En cours » (pochette et étiquette du disque) : chargée une seule fois et gardée en mémoire,
+/// avec deux nouvelles tentatives. AsyncImage abandonnait si l'écran se redessinait pendant le chargement
+/// (avancement, disque qui tourne) et restait alors sur l'image par défaut.
+struct RemoteImage<Content: View, Placeholder: View>: View {
+    let url: URL?
+    @ViewBuilder let content: (Image) -> Content
+    @ViewBuilder let placeholder: () -> Placeholder
+    @State private var image: UIImage?
+
+    static var cache: NSCache<NSURL, UIImage> { RemoteImageCache.shared }
+
+    var body: some View {
+        Group {
+            if let image { content(Image(uiImage: image)) } else { placeholder() }
+        }
+        .task(id: url) {
+            guard let url else { image = nil; return }
+            if let hit = Self.cache.object(forKey: url as NSURL) { image = hit; return }
+            image = nil
+            for attempt in 0..<3 {
+                if Task.isCancelled { return }
+                if let data = await CoverStore.imageData(url), let img = UIImage(data: data) {
+                    Self.cache.setObject(img, forKey: url as NSURL)
+                    image = img
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(600 * (attempt + 1)))
+            }
+        }
+    }
+}
+
+enum RemoteImageCache {
+    nonisolated(unsafe) static let shared: NSCache<NSURL, UIImage> = { let c = NSCache<NSURL, UIImage>(); c.countLimit = 40; return c }()
 }
 #endif

@@ -85,7 +85,12 @@ struct CarouselView: View {
     private var flowBody: some View {
         let style = model.settings.carouselStyle
         return GeometryReader { g in
-            let side = min(g.size.width * (style == .troisD ? 0.5 : 0.58), g.size.height * 0.62)
+            // Place réservée sous les pochettes : titre, sous-titre, « n sur m » (à la taille de texte choisie) et règle ;
+            // les pochettes prennent le reste (écran bas en paysage : la règle n'est plus coupée).
+            let ruler: CGFloat = screen.letterIndex.isUseful ? 24 : 0
+            let texts = (16 + 13 + 11) * 1.25 * theme.scale + 10
+            let zone = max(80, min(g.size.height * 0.74, g.size.height - texts - ruler))
+            let side = min(g.size.width * (style == .troisD ? 0.5 : 0.58), zone * 0.84)
             let sel = screen.selection
             let stepLen = max(side * 0.55, 50)
             VStack(spacing: 0) {
@@ -107,7 +112,7 @@ struct CarouselView: View {
                         }
                     }
                 }
-                .frame(width: g.size.width, height: g.size.height * 0.74)
+                .frame(width: g.size.width, height: zone)
                 .animation(flick.active ? nil : (style == .fondu ? .easeInOut(duration: 0.3) : .spring(response: 0.32, dampingFraction: 0.86)), value: sel)
 
                 VStack(spacing: 2) {
@@ -202,11 +207,13 @@ struct GridCarouselView: View {
             let idx = screen.letterIndex
             let bar: CGFloat = idx.isUseful ? 18 : 0         // règle alphabétique à droite
             let pad: CGFloat = 10
-            let cell = (g.size.width - bar - pad * 3) / 2
+            // Colonnes : 2 en portrait, plus en paysage (vignettes d'au plus 60 % de la hauteur : ≈ 2 lignes visibles).
+            let cols = max(2, Int(((g.size.width - bar - pad) / (g.size.height * 0.6 + pad)).rounded(.up)))
+            let cell = (g.size.width - bar - pad * CGFloat(cols + 1)) / CGFloat(cols)
             let rowH = cell + 22 + pad                      // vignette + nom + espace
             let sel = screen.selection
-            let selRow = sel / 2
-            let rows = (screen.items.count + 1) / 2
+            let selRow = sel / cols
+            let rows = (screen.items.count + cols - 1) / cols
             let content = CGFloat(rows) * rowH
             let rowPos = CGFloat(Double(selRow) + flick.frac)
             let centered = g.size.height / 2 - rowH / 2 - rowPos * rowH
@@ -214,7 +221,7 @@ struct GridCarouselView: View {
             let top = max(min(centered, 0), lowest)
             let rowsAround = Int(ceil(g.size.height / rowH / 2)) + 2
             ZStack(alignment: .topLeading) {
-                ForEach(visibleIndices(selRow: selRow, rowsAround: rowsAround), id: \.self) { i in
+                ForEach(visibleIndices(selRow: selRow, rowsAround: rowsAround, cols: cols), id: \.self) { i in
                     let item = screen.items[i]
                     let isSel = i == sel
                     VStack(spacing: 3) {
@@ -230,8 +237,8 @@ struct GridCarouselView: View {
                             .frame(width: cell)
                     }
                     .scaleEffect(isSel ? 1.0 : 0.94)
-                    .position(x: pad + cell / 2 + CGFloat(i % 2) * (cell + pad),
-                              y: top + CGFloat(i / 2) * rowH + rowH / 2)
+                    .position(x: pad + cell / 2 + CGFloat(i % cols) * (cell + pad),
+                              y: top + CGFloat(i / cols) * rowH + rowH / 2)
                     .onTapGesture { screen.selection = i; model.select() }
                 }
             }
@@ -249,14 +256,14 @@ struct GridCarouselView: View {
             .gesture(
                 DragGesture(minimumDistance: 8)
                     .onChanged { v in
-                        if !flick.dragging { flick.begin(at: screen.selection / 2) }
+                        if !flick.dragging { flick.begin(at: screen.selection / cols) }
                         flick.drag(units: -v.translation.height / rowH, max: max(rows - 1, 0)) { r in
-                            screen.selection = min(r * 2 + screen.selection % 2, screen.items.count - 1)
+                            screen.selection = min(r * cols + screen.selection % cols, screen.items.count - 1)
                         }
                     }
                     .onEnded { v in
                         flick.end(velocity: -v.velocity.height / rowH, max: max(rows - 1, 0)) { r in
-                            screen.selection = min(r * 2 + screen.selection % 2, screen.items.count - 1)
+                            screen.selection = min(r * cols + screen.selection % cols, screen.items.count - 1)
                         }
                     }
             )
@@ -267,18 +274,18 @@ struct GridCarouselView: View {
         .onAppear { prefetch(screen.selection) }
     }
 
-    private func visibleIndices(selRow: Int, rowsAround: Int) -> [Int] {
+    private func visibleIndices(selRow: Int, rowsAround: Int, cols: Int) -> [Int] {
         let n = screen.items.count
         guard n > 0 else { return [] }
-        let first = max(0, (selRow - rowsAround) * 2)
-        let last = min(n - 1, (selRow + rowsAround) * 2 + 1)
+        let first = max(0, (selRow - rowsAround) * cols)
+        let last = min(n - 1, (selRow + rowsAround) * cols + cols - 1)
         return first <= last ? Array(first...last) : []
     }
 
     private func prefetch(_ sel: Int) {
         let n = screen.items.count
         guard n > 0 else { return }
-        for i in max(0, sel - 8)...min(n - 1, sel + 16) { if let k = screen.items[i].cover { model.covers.request(k) } }
+        for i in max(0, sel - 12)...min(n - 1, sel + 24) { if let k = screen.items[i].cover { model.covers.request(k) } }
     }
 }
 

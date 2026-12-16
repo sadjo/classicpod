@@ -46,8 +46,6 @@ struct Theme {
     var wheel: Color { Color(hex: wheelSpec.fill) }
     var wheelRing: Color { Color(hex: wheelSpec.ring) }
     var wheelInk: Color { Color(hex: wheelSpec.ink) }
-    /// Bouton central noir avec une molette foncée (style classique), sinon de la matière de la molette.
-    var centerFill: Color { classic && wheelSpec.dark ? .black : wheel }
 
     // Écran
     var accent: Color { Color(hex: settings.accentHex) }

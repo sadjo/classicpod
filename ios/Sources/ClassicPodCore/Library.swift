@@ -34,6 +34,8 @@ public struct SourceConfig: Codable, Hashable, Identifiable, Sendable {
     public var account: String
     /// Spotify : identifiant de l'app créée par l'utilisateur (developer.spotify.com), pas un secret.
     public var clientID: String?
+    /// Synology Audio Station : bibliothèques affichées, « personal » = espace personnel seulement (nil = perso et partagé).
+    public var library: String?
 
     public init(id: String = UUID().uuidString, kind: SourceKind, name: String, url: String = "", account: String = "") {
         self.id = id; self.kind = kind; self.name = name; self.url = url; self.account = account

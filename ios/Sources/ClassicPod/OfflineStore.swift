@@ -24,6 +24,9 @@ final class OfflineStore {
 
     /// Adresse du flux à télécharger (fournie par l'app : connexion du titre, qualité hors ligne).
     @ObservationIgnored var fetch: (Track) async throws -> StreamSource = { _ in throw SourceError.unsupported }
+    /// Nouvel identifiant d'un titre renuméroté par le serveur (déplacement de fichiers) : recherche par le contenu.
+    @ObservationIgnored var resolve: (Track) async -> Track? = { _ in nil }
+    @ObservationIgnored private var resolved = Set<String>()
     /// Titre d'un service qui n'aime pas les rafales (Deezer) : petite pause après son téléchargement.
     @ObservationIgnored var needsPause: (Track) -> Bool = { _ in false }
     /// Raison d'attendre (nil = on peut télécharger).
@@ -54,13 +57,26 @@ final class OfflineStore {
 
     // MARK: - Lecture
 
-    /// Fichier local d'un titre gardé.
-    func file(for id: ItemID) -> URL? {
-        guard let f = index.entries[id.key]?.file else { return nil }
+    /// Fichier local d'un titre gardé (retrouvé par son contenu s'il a été renuméroté : il adopte alors le nouvel identifiant).
+    func file(for t: Track) -> URL? {
+        guard let key = index.entryKey(for: t), let f = index.entries[key]?.file else { return nil }
+        if key != t.id.key, index.adopt(t) { save() }
         return dir.appendingPathComponent(f)
     }
-    func isKept(_ id: ItemID) -> Bool { index.isKept(id) }
-    func isWanted(_ id: ItemID) -> Bool { index.isWanted(id) }
+    func isKept(_ t: Track) -> Bool { index.entryKey(for: t).flatMap { index.entries[$0]?.file } != nil }
+    func isWanted(_ t: Track) -> Bool { index.entryKey(for: t) != nil }
+
+    /// Album ou playlist gardé, retrouvé par son nom s'il a été renuméroté (il adopte alors le nouvel identifiant).
+    func group(_ id: ItemID, kind: OfflineIndex.Group.Kind, title: String) -> OfflineIndex.Group? {
+        let had = index.group(id) != nil
+        let g = index.adoptGroup(id: id, kind: kind, title: title)
+        if g != nil, !had { save() }
+        return g
+    }
+    /// Album ou playlist gardé (même retrouvé par son nom), sans rien modifier : utilisable pendant l'affichage.
+    func hasGroup(_ id: ItemID, kind: OfflineIndex.Group.Kind, title: String) -> Bool {
+        index.groups.contains { $0.id == id || ($0.id.source == id.source && $0.kind == kind && $0.title.lowercased() == title.lowercased()) }
+    }
     var pendingCount: Int { index.pending.count }
     var isBusy: Bool { downloading != nil || !index.pending.isEmpty }
 
@@ -73,6 +89,7 @@ final class OfflineStore {
     }
 
     func remove(track id: ItemID) { delete(index.removeTrack(id)); save(); onChange() }
+    func remove(track t: Track) { index.adopt(t); remove(track: t.id) }
     func remove(group id: ItemID) { delete(index.removeGroup(id)); save(); onChange() }
     func removeSource(_ sourceID: String) { delete(index.removeSource(sourceID)); save(); onChange() }
     func removeAll() {
@@ -138,6 +155,16 @@ final class OfflineStore {
                 log.notice("\(t.displayTitle, privacy: .public) : trop de demandes, pause \(minutes) min")
                 pausedReason = "le service limite les téléchargements : reprise dans \(minutes) min"
                 wait = .seconds(60 * minutes)
+            } catch where !resolved.contains(t.id.key) {
+                // Peut-être renuméroté par le serveur (fichiers déplacés) : recherche par le contenu, puis nouvel essai.
+                resolved.insert(t.id.key)
+                if let r = await resolve(t), r.id != t.id, index.adopt(r) {
+                    log.notice("\(t.displayTitle, privacy: .public) : nouvel identifiant \(r.id.key, privacy: .public), nouvel essai")
+                    save()
+                } else {
+                    failed[t.id.key] = error.localizedDescription
+                    log.error("\(t.displayTitle, privacy: .public) (\(t.id.key, privacy: .public)) : \(error.localizedDescription, privacy: .public)")
+                }
             } catch {
                 failed[t.id.key] = error.localizedDescription
                 log.error("\(t.displayTitle, privacy: .public) (\(t.id.key, privacy: .public)) : \(error.localizedDescription, privacy: .public)")

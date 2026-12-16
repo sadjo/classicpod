@@ -35,8 +35,9 @@ struct ClickWheel: View {
                 glyph(theme.classic ? "backward.fill" : "backward.end.alt.fill", zone: .previous).offset(x: -r * 0.76)
                 glyph(theme.classic ? "forward.fill" : "forward.end.alt.fill", zone: .next).offset(x: r * 0.76)
                 glyph("playpause.fill", zone: .playPause).offset(y: r * 0.76)
+                // Bouton central de la couleur du corps de l'appareil (même dégradé).
                 Circle()
-                    .fill(theme.centerFill)
+                    .fill(LinearGradient(colors: [theme.bodyTop, theme.bodyBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .overlay(Circle().stroke(theme.wheelRing.opacity(theme.classic ? 0.25 : 1), lineWidth: 1))
                     .frame(width: d * 0.38, height: d * 0.38)
                     .brightness(centerDown ? -0.08 : 0)

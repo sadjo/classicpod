@@ -112,6 +112,7 @@ extension AppModel {
                          prefetch: { [unowned self] in _ = try await dPlaylists(c) }),
                 MenuItem(title: "Rechercher", chevron: true, action: { [unowned self] in sheet = .search(c.id) }),
             ]
+            items += extraSourceItems(c)
             return items
         }
         s.sourceID = c.id
@@ -126,7 +127,8 @@ extension AppModel {
             let items = artists.map { a in
                 MenuItem(title: a.displayName, chevron: true, cover: a.cover,
                          action: { [unowned self] in push(artistScreen(c, a)) },
-                         prefetch: { [unowned self] in _ = try await dAlbums(c, artist: a) })
+                         prefetch: { [unowned self] in _ = try await dAlbums(c, artist: a) },
+                         longAction: artistLongAction(c, a))
             }
             covers.prefetch(items.compactMap(\.cover))
             return [carouselEntry("Artistes", items)] + items
@@ -181,7 +183,7 @@ extension AppModel {
             let albumItems = albums.map { al in
                 MenuItem(title: al.displayTitle,
                          subtitle: [al.artist, al.year.map(String.init)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
-                         chevron: true, cover: al.cover,
+                         marks: { [unowned self] in marks(c, album: al) }, chevron: true, cover: al.cover,
                          action: { [unowned self] in push(albumScreen(c, al)) },
                          prefetch: { [unowned self] in _ = try await dAlbumTracks(c, al) },
                          longAction: { [unowned self] in push(albumActionsScreen(c, al)) })
@@ -204,7 +206,7 @@ extension AppModel {
                 let n = t.track > 0 ? (multiDisc ? "\(t.disc)-\(t.track)" : "\(t.track)") : "\(i + 1)"
                 return MenuItem(title: "\(n). \(t.displayTitle)",
                                 subtitle: t.artist != album.artist && !t.artist.isEmpty ? t.artist : nil,
-                                detail: formatDuration(Double(t.duration)), badge: offlineBadge(t),
+                                detail: formatDuration(Double(t.duration)), badge: offlineBadge(t), marks: { [unowned self] in marks(t) },
                                 action: { [unowned self] in playAndShow(tracks, at: i) },
                                 longAction: { [unowned self] in push(trackActionsScreen(t)) })
             }
@@ -221,7 +223,7 @@ extension AppModel {
 
     func trackItems(_ tracks: [Track]) -> [MenuItem] {
         tracks.enumerated().map { i, t in
-            MenuItem(title: t.displayTitle, subtitle: t.artist, badge: offlineBadge(t),
+            MenuItem(title: t.displayTitle, subtitle: t.artist, badge: offlineBadge(t), marks: { [unowned self] in marks(t) },
                      action: { [unowned self] in playAndShow(tracks, at: i) },
                      longAction: { [unowned self] in push(trackActionsScreen(t)) })
         }
@@ -243,7 +245,7 @@ extension AppModel {
             var items: [MenuItem] = []
             items += r.artists.map { a in MenuItem(title: a.displayName, badge: "ARTISTE", chevron: true,
                 action: { [unowned self] in push(artistScreen(c, a)) }) }
-            items += r.albums.map { al in MenuItem(title: al.displayTitle, subtitle: al.artist, badge: "ALBUM", chevron: true,
+            items += r.albums.map { al in MenuItem(title: al.displayTitle, subtitle: al.artist, badge: "ALBUM", marks: { [unowned self] in marks(c, album: al) }, chevron: true,
                 action: { [unowned self] in push(albumScreen(c, al)) },
                 longAction: { [unowned self] in push(albumActionsScreen(c, al)) }) }
             items += trackItems(r.tracks)
@@ -286,7 +288,7 @@ extension AppModel {
     func playlistsScreen(_ c: Connection) -> Screen {
         sourceScreen("Playlists", c) { [unowned self] in
             try await dPlaylists(c).map { p in
-                MenuItem(title: p.name, badge: p.badge, chevron: true,
+                MenuItem(title: p.name, badge: p.badge, marks: { [unowned self] in marks(c, playlist: p) }, chevron: true,
                          action: { [unowned self] in push(playlistScreen(c, p)) },
                          prefetch: { [unowned self] in _ = try await dPlaylistTracks(c, p) },
                          longAction: { [unowned self] in push(playlistActionsScreen(c, p)) })
@@ -344,7 +346,7 @@ extension AppModel {
                              }),
                 ] + shown.enumerated().map { i, e in
                     MenuItem(title: "\(e.offset + 1). \(e.element.displayTitle)", subtitle: e.element.artist,
-                             detail: formatDuration(Double(e.element.duration)), badge: offlineBadge(e.element),
+                             detail: formatDuration(Double(e.element.duration)), badge: offlineBadge(e.element), marks: { [unowned self] in marks(e.element) },
                              action: { [unowned self] in playAndShow(tracks, at: i) },
                              longAction: { [unowned self] in push(trackActionsScreen(e.element)) })
                 }
@@ -420,6 +422,21 @@ extension AppModel {
         }
     }
 
+    /// Réglages d'une connexion propres à l'édition (aucun dans l'édition App Store).
+    func extraConnectionSettings(_ c: Connection) -> [MenuItem] {
+        return []
+    }
+
+    /// Dernières lignes du menu d'une connexion, propres à l'édition (aucune dans l'édition App Store).
+    func extraSourceItems(_ c: Connection) -> [MenuItem] {
+        return []
+    }
+
+    /// Appui long sur un artiste : actions propres à l'édition (aucune dans l'édition App Store).
+    func artistLongAction(_ c: Connection, _ a: ArtistItem) -> (@MainActor () -> Void)? {
+        return nil
+    }
+
     /// Ordre des connexions (accueil) : appui central sur une connexion pour la prendre, molette pour la déplacer,
     /// appui central pour la poser. L'ordre est enregistré à chaque pose (et au retour par MENU).
     func connectionOrderScreen() -> Screen {
@@ -473,9 +490,14 @@ extension AppModel {
             items.append(MenuItem(title: "Compte", detail: c.connected ? c.config.account : "Se connecter ›",
                                   action: { [unowned self] in if !c.connected { sheet = .login(c.id) } }))
             if c.kind == .audioStation {
+                let perso = c.config.library == "personal"
+                items.append(MenuItem(title: "Bibliothèques affichées", subtitle: "appui court : changer",
+                                      detail: perso ? "Espace perso" : "Perso et partagé",
+                                      action: { [unowned self] in setPersonalOnly(c, !perso) }))
                 items.append(MenuItem(title: "Double authentification",
                                       subtitle: Keychain.get(c.secretKey("did")) != nil ? "iPhone reconnu (jeton DSM)" : "code demandé à la connexion"))
             }
+            items += extraConnectionSettings(c)
             items.append(MenuItem(title: "Diagnostic", subtitle: healthLine(c) ?? "réponse, identifiants, essai de lecture, erreurs",
                                   detail: c.health.symbol, chevron: true, action: { [unowned self] in push(diagnosticScreen(c)) }))
             if c.connected {
@@ -536,6 +558,7 @@ extension AppModel {
                      action: { [unowned self] in settings.textSize = settings.textSize.next; top.refresh() }),
             MenuItem(title: "Carrousel", subtitle: "albums et artistes : diapositive, 3D, fondu, grille", detail: settings.carouselStyle.label,
                      action: { [unowned self] in settings.carouselStyle = settings.carouselStyle.next; top.refresh() }),
+        ] + artistPhotosItems() + [
             MenuItem(title: "Mode immersif", subtitle: "plein écran, sans barre d'état", detail: settings.immersive ? "Oui" : "Non",
                      action: { [unowned self] in settings.immersive.toggle(); top.refresh() }),
             MenuItem(title: "Sensibilité de la molette", subtitle: "lente 12 crans/tour · normale 16 · rapide 24",

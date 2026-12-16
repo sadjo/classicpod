@@ -6,6 +6,18 @@ import SwiftUI
 /// Pochette d'un album, image d'un artiste ou d'un titre (modèle commun, ClassicPodCore).
 typealias CoverKey = CoverRef
 
+extension AppModel {
+    /// Photos d'artistes depuis Internet (Deezer) : édition perso seulement, activées sauf choix contraire.
+    var artistPhotosEnabled: Bool {
+        false
+    }
+
+    /// Réglages → Apparence : ligne « Photos d'artistes » (édition perso).
+    func artistPhotosItems() -> [MenuItem] {
+        []
+    }
+}
+
 extension CoverRef {
     var cacheName: String { SHA256.hash(data: Data(cacheKey.utf8)).map { String(format: "%02x", $0) }.joined() + ".jpg" }
 }
@@ -23,6 +35,14 @@ final class CoverStore {
 
     /// Connexion d'une image (adresses à essayer).
     var source: (String) -> MusicSource? = { _ in nil }
+    /// Photos d'artistes depuis Internet (Deezer) activées.
+    var artistPhotos: () -> Bool = { false }
+
+    /// Réglage des photos d'artistes changé : images d'artistes oubliées (rechargées à l'affichage).
+    func forgetArtists() {
+        images = images.filter { $0.key.kind != .artist }
+        missing = missing.filter { $0.kind != .artist }
+    }
 
     private let dir: URL = {
         let d = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("covers", isDirectory: true)
@@ -68,10 +88,14 @@ final class CoverStore {
     }
 
     private func load(_ key: CoverKey) async {
-        let file = dir.appendingPathComponent(key.cacheName)
+        let src = source(key.source)
+        // Artiste d'une bibliothèque sans photo (Synology, Subsonic, Jellyfin, fichiers) : photo Deezer d'abord,
+        // gardée dans un fichier à part (l'image de repli, une pochette d'album, reste sous l'autre nom).
+        let photo = key.kind == .artist && artistPhotos() && ![.deezer, .spotify].contains(src?.kind)
+        let file = dir.appendingPathComponent(photo ? key.cacheName.replacingOccurrences(of: ".jpg", with: "-photo.jpg") : key.cacheName)
         if let data = try? Data(contentsOf: file), let img = UIImage(data: data) { images[key] = img; return }
         var urls = key.url.map { [$0] } ?? []
-        urls += await source(key.source)?.coverURLs(key) ?? []
+        urls += await src?.coverURLs(key) ?? []
         var data: Data?
         for u in urls where data == nil { data = await Self.imageData(u) }
         guard let data, let img = UIImage(data: data) else { missing.insert(key); return }

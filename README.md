@@ -9,10 +9,15 @@
 </p>
 
 <p align="center">
+  <a href="https://apps.apple.com/app/id6847197879"><img src="https://toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/fr-fr" height="44" alt="Télécharger dans l'App Store"></a>
+</p>
+
+<p align="center">
   <a href="https://sadjo.github.io/classicpod/">Site</a> ·
   <a href="https://sadjo.github.io/classicpod/documentation.html">Mode d'emploi</a> ·
   <a href="https://sadjo.github.io/classicpod/assistance.html">Assistance</a> ·
   <a href="ROADMAP.md">Feuille de route</a> ·
+  <a href="CHANGELOG.md">Notes de version</a> ·
   <a href="https://github.com/sadjo/classicpod/issues/new/choose">Signaler un bug ou une idée</a>
 </p>
 
@@ -68,7 +73,7 @@ Voir la [politique de confidentialité](https://sadjo.github.io/classicpod/confi
 
 ## Bientôt
 
-Spotify, Apple Music, l'affichage en paysage, plus de personnalisation, des widgets et l'import de votre propre
+Spotify, Apple Music, plus de personnalisation, des widgets et l'import de votre propre
 musique : voir la **[feuille de route](ROADMAP.md)** et celle du [site](https://sadjo.github.io/classicpod/feuille-de-route.html).
 
 ## Pour les curieux et les développeurs

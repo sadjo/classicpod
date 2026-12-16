@@ -349,9 +349,11 @@ final class Player {
                 await self.loadArtwork()
             } catch SourceError.unavailable(let m) {
                 if Task.isCancelled { return }
+                self.coverURL = await self.coverFor(song)      // pochette affichée même si le titre est refusé
                 self.failed(m, skipAfter: 1)                   // jamais lisible ici : on passe vite au suivant
             } catch {
                 if Task.isCancelled { return }
+                self.coverURL = await self.coverFor(song)
                 self.failed(error.localizedDescription)
             }
         }

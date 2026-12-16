@@ -38,11 +38,11 @@ Un abonnement Apple Music sera nécessaire pour écouter le catalogue.
 
 ## Affichage en paysage
 
-**État : prévu.**
+**État : disponible dans la 1.1, à enrichir.**
 
-Tourner l'iPhone ouvrira un mode paysage pensé pour la molette : en parcourant les albums, un grand carrousel de
-pochettes plein écran, à faire défiler à la molette ou au doigt ; en lecture, la pochette et les informations à
-gauche, la molette à droite, à portée de pouce. Idéal posé sur un bureau ou dans un support.
+Tournez l'iPhone : l'écran passe à gauche, la molette à droite, à portée de pouce. En lecture, la pochette et les
+informations sur une ligne, l'avancement et le volume en dessous. Idéal posé sur un bureau ou dans un support.
+À venir : un grand carrousel de pochettes plein écran.
 
 ## Plus de personnalisation
 

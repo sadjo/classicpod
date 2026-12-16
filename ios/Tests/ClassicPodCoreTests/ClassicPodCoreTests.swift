@@ -277,6 +277,24 @@ import FoundationNetworking
         #expect(idx.entries.count == 1)
     }
 
+    @Test func renumerotationParLeServeur() {
+        var idx = OfflineIndex()
+        let ancien = Track(id: ItemID(source: "a", raw: "music_1"), title: "Aube", artist: "X", album: "Y", track: 3)
+        let album = OfflineIndex.Group(id: ItemID(source: "a", raw: "alb_1"), kind: .album, title: "Y", trackKeys: [])
+        idx.keep([ancien], group: album)
+        idx.completed(ancien.id, file: "f.mp3", size: 1)
+        // Après un déplacement, le serveur donne d'autres identifiants au même titre et au même album.
+        var nouveau = ancien; nouveau.id = ItemID(source: "a", raw: "music_p_9")
+        #expect(idx.entryKey(for: nouveau) == ancien.id.key)
+        #expect(idx.keep([nouveau], group: OfflineIndex.Group(id: ItemID(source: "a", raw: "alb_p_9"), kind: .album, title: "Y", trackKeys: [])).isEmpty)
+        #expect(idx.isKept(nouveau.id) && !idx.isWanted(ancien.id))
+        #expect(idx.adoptGroup(id: ItemID(source: "a", raw: "alb_p_9"), kind: .album, title: "y")?.trackKeys == [nouveau.id.key])
+        #expect(idx.groups.count == 1)                                     // pas de doublon de l'album
+        // Un titre d'une autre connexion n'est jamais confondu.
+        var autre = ancien; autre.id = ItemID(source: "b", raw: "music_1")
+        #expect(idx.entryKey(for: autre) == nil)
+    }
+
     @Test func nomsEtExtensions() {
         #expect(OfflineIndex.fileName(for: ItemID(source: "c-1", raw: "dir/x y"), ext: "mp3") == "c_1_dir_x_y.mp3")
         #expect(OfflineIndex.ext(mime: "audio/flac", suggested: nil) == "flac")

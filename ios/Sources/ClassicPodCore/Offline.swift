@@ -37,6 +37,42 @@ public struct OfflineIndex: Codable, Sendable {
 
     public init() {}
 
+    // MARK: - Reconnaissance par le contenu
+    // Certains serveurs (Audio Station) renumérotent les morceaux quand leurs fichiers changent d'emplacement : un titre
+    // gardé est alors retrouvé par sa signature (connexion, artiste, album, disque, numéro, titre) et adopte le nouvel
+    // identifiant, sans être retéléchargé.
+
+    public static func signature(_ t: Track) -> String {
+        let artiste = (t.albumArtist.isEmpty ? t.artist : t.albumArtist).lowercased()
+        return [t.id.source, artiste, t.album.lowercased(), "\(t.disc)", "\(t.track)", t.title.lowercased()].joined(separator: "|")
+    }
+
+    /// Clé de l'entrée d'un titre : par identifiant, sinon par signature.
+    public func entryKey(for t: Track) -> String? {
+        if entries[t.id.key] != nil { return t.id.key }
+        let sig = Self.signature(t)
+        return entries.first { $0.value.track.id.source == t.id.source && Self.signature($0.value.track) == sig }?.key
+    }
+
+    /// Le titre reprend l'entrée de même signature sous son nouvel identifiant ; true si une entrée a été reprise.
+    @discardableResult
+    public mutating func adopt(_ t: Track) -> Bool {
+        guard entries[t.id.key] == nil, let old = entryKey(for: t), old != t.id.key, var e = entries.removeValue(forKey: old) else { return false }
+        e.track = t
+        entries[t.id.key] = e
+        if singles.remove(old) != nil { singles.insert(t.id.key) }
+        for i in groups.indices { groups[i].trackKeys = groups[i].trackKeys.map { $0 == old ? t.id.key : $0 } }
+        return true
+    }
+
+    /// Album ou playlist gardé : par identifiant, sinon par nom (même connexion, même type), qui adopte alors l'identifiant.
+    public mutating func adoptGroup(id: ItemID, kind: Group.Kind, title: String) -> Group? {
+        if let g = group(id) { return g }
+        guard let i = groups.firstIndex(where: { $0.id.source == id.source && $0.kind == kind && $0.title.lowercased() == title.lowercased() }) else { return nil }
+        groups[i].id = id
+        return groups[i]
+    }
+
     // MARK: - Lecture
 
     /// Titre disponible hors ligne (téléchargement terminé).
@@ -67,6 +103,7 @@ public struct OfflineIndex: Codable, Sendable {
     @discardableResult
     public mutating func keep(_ tracks: [Track], group: Group? = nil, now: Date = Date()) -> [Track] {
         var todo: [Track] = []
+        for t in tracks { adopt(t) }                      // déjà gardé sous un ancien identifiant : rien à retélécharger
         for (i, t) in tracks.enumerated() where entries[t.id.key] == nil {
             // Ordre de la demande conservé (même instant pour tout un album).
             entries[t.id.key] = Entry(track: t, added: now.addingTimeInterval(Double(i) / 1000))
@@ -74,7 +111,10 @@ public struct OfflineIndex: Codable, Sendable {
         }
         if var g = group {
             g.trackKeys = tracks.map(\.id.key)
-            if let i = groups.firstIndex(where: { $0.id == g.id }) { groups[i] = g } else { groups.append(g) }
+            // Même album / playlist (identifiant, ou nom après renumérotation par le serveur) : remplacé, pas dupliqué.
+            if let i = groups.firstIndex(where: { $0.id == g.id || ($0.id.source == g.id.source && $0.kind == g.kind && $0.title.lowercased() == g.title.lowercased()) }) {
+                groups[i] = g
+            } else { groups.append(g) }
         } else {
             tracks.forEach { singles.insert($0.id.key) }
         }

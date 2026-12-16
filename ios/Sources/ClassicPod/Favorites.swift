@@ -78,6 +78,11 @@ extension AppModel {
                         action: { [unowned self] in toggleFavorite(f); pop() })
     }
 
+    /// Actions propres à l'édition sur un album (vides dans l'édition App Store).
+    func extraAlbumActions(_ a: AlbumItem) -> [MenuItem] {
+        return []
+    }
+
     /// Appui long sur un album.
     func albumActionsScreen(_ c: Connection, _ a: AlbumItem) -> Screen {
         Screen(a.displayTitle) { [unowned self] in [
@@ -88,7 +93,7 @@ extension AppModel {
             favoriteAction(Favorite(connectionID: c.id, target: .album(a))),
         ] + [offlineGroupAction(c, id: a.id, kind: .album, title: a.displayTitle, subtitle: a.artist, cover: a.cover,
                                 tracks: { [unowned self] in try await dAlbumTracks(c, a) }),
-             openInAppItem(a.id, "album")].compactMap { $0 } + [
+             openInAppItem(a.id, "album")].compactMap { $0 } + extraAlbumActions(a) + [
             MenuItem(title: "Annuler", action: { [unowned self] in pop() }),
         ] }
     }
@@ -116,8 +121,58 @@ extension AppModel {
     }
 
     /// Menu « Favoris » de l'accueil : raccourcis vers des albums et des playlists, toutes connexions.
+    /// Vérifie les favoris auprès de leurs serveurs (au plus toutes les 10 min, sauf « force ») : un album ou une playlist
+    /// retrouvé sous un autre identifiant (fichiers déplacés sur le NAS) est mis à jour ; un élément qui n'existe plus est
+    /// retiré. Sans réponse du serveur, rien n'est touché ; avec un filtre de bibliothèque (Synology « Espace perso »),
+    /// un favori absent de la vue filtrée est gardé.
+    func checkFavorites(force: Bool = false) {
+        guard !favorites.isEmpty, network.online else { return }
+        if !force, let t = favoritesCheckedAt, Date().timeIntervalSince(t) < 600 { return }
+        favoritesCheckedAt = Date()
+        Task { [weak self] in
+            guard let self else { return }
+            var updated = 0
+            var removed: [String] = []
+            var removedIDs = Set<UUID>()
+            for c in connections where c.connected {
+                let favs = favorites.filter { $0.connectionID == c.id }
+                guard !favs.isEmpty else { continue }
+                let wantsAlbums = favs.contains { if case .album = $0.target { true } else { false } }
+                let wantsPlaylists = favs.contains { if case .playlist = $0.target { true } else { false } }
+                // Listes relues sur le serveur (pas le cache) ; nil = pas de réponse : on ne touche à rien.
+                let albums = wantsAlbums ? try? await call(c) { try await $0.albums(artist: nil, genre: nil) } : nil
+                let playlists = wantsPlaylists ? try? await call(c) { try await $0.playlists() } : nil
+                let filtered = c.config.library != nil
+                for f in favs {
+                    guard let i = favorites.firstIndex(where: { $0.id == f.id }) else { continue }
+                    switch f.target {
+                    case .album(let a):
+                        guard let list = albums, !list.contains(where: { $0.id == a.id }) else { continue }
+                        if let n = list.first(where: { $0.title.lowercased() == a.title.lowercased() && $0.artist.lowercased() == a.artist.lowercased() }) {
+                            favorites[i].target = .album(n); updated += 1
+                        } else if !filtered { removed.append(f.title); removedIDs.insert(f.id) }
+                    case .playlist(let p):
+                        guard let list = playlists, !list.contains(where: { $0.id == p.id }) else { continue }
+                        if let n = list.first(where: { $0.name.lowercased() == p.name.lowercased() }) {
+                            favorites[i].target = .playlist(n); updated += 1
+                        } else if !filtered { removed.append(f.title); removedIDs.insert(f.id) }
+                    }
+                }
+            }
+            guard updated > 0 || !removed.isEmpty else { return }
+            favorites.removeAll { removedIDs.contains($0.id) }
+            FavoriteStore.save(favorites)
+            refreshAll()
+            if !removed.isEmpty {
+                show(removed.count == 1 ? "Favori retiré : « \(removed[0]) » n'est plus disponible" : "\(removed.count) favoris retirés : plus disponibles")
+            }
+            if favorites.isEmpty, stack.contains(where: { $0.title == "Favoris" }) { popToRoot() }
+        }
+    }
+
     func favoritesScreen() -> Screen {
-        Screen("Favoris") { [unowned self] in
+        checkFavorites()
+        return Screen("Favoris") { [unowned self] in
             if favorites.isEmpty {
                 return [MenuItem(title: "Aucun favori", subtitle: "appui long sur un album ou une playlist : ★ Ajouter aux favoris")]
             }
@@ -125,7 +180,13 @@ extension AppModel {
                 guard let c = connection(f.connectionID) else { return nil }
                 let kind: String
                 switch f.target { case .album(let a): kind = "Album · " + a.artist; case .playlist: kind = "Playlist" }
-                return MenuItem(title: f.title, subtitle: kind + " · " + c.name, chevron: true, cover: f.cover,
+                let m: @MainActor () -> [RowMark] = { [unowned self] in
+                    switch f.target {
+                    case .album(let a): marks(c, album: a).filter { $0 != .favorite }
+                    case .playlist(let p): marks(c, playlist: p).filter { $0 != .favorite }
+                    }
+                }
+                return MenuItem(title: f.title, subtitle: kind + " · " + c.name, marks: m, chevron: true, cover: f.cover,
                                 action: { [unowned self] in
                                     requireLogin(c) { [unowned self] in
                                         switch f.target {

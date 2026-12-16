@@ -6,6 +6,11 @@ import FoundationNetworking
 // Client de l'API web de DSM pour Audio Station (https://<NAS>/webapi/…).
 // Chemins et versions découverts par SYNO.API.Info ; session « AudioStation » (paramètre _sid).
 
+/// Journal de diagnostic (erreurs de l'API, sans la session) : branché par l'app sur le journal système.
+public enum AudioStationLog {
+    nonisolated(unsafe) public static var write: (String) -> Void = { _ in }
+}
+
 public enum AudioStationError: Error, LocalizedError, Equatable, Sendable {
     /// Code de vérification (double authentification) demandé.
     case otpRequired
@@ -105,9 +110,10 @@ public actor AudioStationClient {
     /// Bibliothèque interrogée : "all" = personnelle + partagée.
     public var library = "all"
 
-    public init(baseURL: URL, sid: String? = nil, session: URLSession = .shared) {
+    public init(baseURL: URL, sid: String? = nil, library: String = "all", session: URLSession = .shared) {
         self.baseURL = baseURL
         self.sid = sid
+        self.library = library
         self.session = session
     }
 
@@ -367,6 +373,9 @@ public actor AudioStationClient {
         guard env.success else {
             let code = env.error?.code ?? 0
             if [105, 106, 107, 119].contains(code) { sid = nil; throw AudioStationError.notLoggedIn }
+            let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .filter { $0.name != "_sid" }.map { "\($0.name)=\($0.value ?? "")" }.joined(separator: "&") ?? ""
+            AudioStationLog.write("erreur \(code) : \(url.path) ? \(q)")
             throw AudioStationError.api(api: api, code: code)
         }
         if let d = env.data { return d }

@@ -174,7 +174,7 @@ extension AppModel {
                 GuidePage(symbol: "arrow.down.circle", title: "Garder sur l'iPhone", lines: [
                     "Centre maintenu sur un titre, un album ou une playlist →",
                     "« Garder sur l'iPhone » : lecture sans réseau.",
-                    "Pastille IPHONE : titre gardé · ↓ : en attente.",
+                    "Icône téléphone : gardé · ★ : favori · ⬇︎ : en attente.",
                 ]),
                 GuidePage(symbol: "internaldrive", title: "Téléchargements", lines: [
                     "Menu principal → Sur l'iPhone : albums, playlists, morceaux, espace.",

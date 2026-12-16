@@ -11,6 +11,9 @@ struct MenuItem: Identifiable {
     var subtitle: String? = nil
     var detail: String? = nil
     var badge: String? = nil
+    /// Icônes à droite du titre : favori, gardé sur l'iPhone, présent sur le NAS (Deezer). Calculées à l'affichage :
+    /// la ligne se met à jour d'elle-même après « Ajouter aux favoris » ou « Garder sur l'iPhone ».
+    var marks: (@MainActor () -> [RowMark])? = nil
     var chevron = false
     var swatch: Color? = nil
     /// Pochette (carrousel des albums et des artistes).
@@ -70,7 +73,7 @@ final class Screen: Identifiable {
 
 enum SheetKind: Identifiable {
     /// Paramètre : identifiant de la connexion.
-    case login(String), address(String), search(String), rename(String), addConnection, deezerLogin(String?), spotifyLogin(String?)
+    case login(String), address(String), search(String), rename(String), addConnection, deezerLogin(String?), spotifyLogin(String?), gatewayAddress
     var id: String {
         switch self {
         case .login(let c): "login-" + c
@@ -80,6 +83,7 @@ enum SheetKind: Identifiable {
         case .addConnection: "add"
         case .deezerLogin(let c): "deezer-" + (c ?? "nouveau")
         case .spotifyLogin(let c): "spotify-" + (c ?? "nouveau")
+        case .gatewayAddress: "gateway"
         }
     }
 }
@@ -107,6 +111,8 @@ final class AppModel {
     var connections: [Connection] = []
     /// Raccourcis du menu « Favoris ».
     var favorites: [Favorite] = FavoriteStore.load()
+    /// Dernière vérification des favoris auprès des serveurs (voir checkFavorites).
+    @ObservationIgnored var favoritesCheckedAt: Date?
     private var pollTask: Task<Void, Never>?
     private var prefetchTask: Task<Void, Never>?
     let dataCache = DataCache()
@@ -127,7 +133,7 @@ final class AppModel {
         Haptics.level = st.hapticLevel
         player.streamURL = { [weak self] t in
             // Titre gardé sur l'iPhone : fichier local, sans réseau.
-            if let f = self?.offline.file(for: t.id) { return .file(f) }
+            if let f = self?.offline.file(for: t) { return .file(f) }
             guard let self, let c = self.connection(t.id.source) else { throw SourceError.message("Connexion supprimée") }
             let q = self.player.onCellular ? self.settings.cellularQuality : self.settings.wifiQuality
             do { return try await c.source.stream(t, quality: q) }
@@ -139,8 +145,11 @@ final class AppModel {
             return await self?.connection(t.id.source)?.source.coverURLs(cover).first
         }
         covers.source = { [weak self] id in self?.connection(id)?.source }
+        covers.artistPhotos = { [weak self] in self?.artistPhotosEnabled ?? false }
         let spotifyLogger = Logger(subsystem: "me.sadjo.classicpod", category: "spotify")
         SpotifyLog.write = { spotifyLogger.notice("SPOTIFY \($0, privacy: .public)") }
+        let asLogger = Logger(subsystem: "me.sadjo.classicpod", category: "audiostation")
+        AudioStationLog.write = { asLogger.notice("AUDIOSTATION \($0, privacy: .public)") }
         player.remoteFor = { [weak self] t in self?.connection(t.id.source)?.source as? SpotifySource }
         player.sourceName = { [weak self] t in self?.connection(t.id.source)?.name ?? "" }
         network.onReconnect = { [weak self] in self?.show("Réseau rétabli"); self?.checkAll(); self?.offline.resume() }
@@ -151,6 +160,11 @@ final class AppModel {
             catch SourceError.needsLogin { self.sessionLost(c); throw SourceError.needsLogin }
         }
         offline.needsPause = { [weak self] t in self?.connection(t.id.source)?.kind == .deezer }
+        offline.resolve = { [weak self] t in
+            guard let self, let c = self.connection(t.id.source), let r = try? await c.source.search(t.title) else { return nil }
+            let sig = OfflineIndex.signature(t)
+            return r.tracks.first { $0.id != t.id && OfflineIndex.signature($0) == sig }
+        }
         offline.blocker = { [weak self] in
             guard let self else { return nil }
             if !self.network.online { return "en attente du réseau" }

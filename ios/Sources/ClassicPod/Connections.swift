@@ -26,6 +26,10 @@ final class Connection {
     /// Recrée l'adaptateur (adresse changée, nouvelle session).
     func rebuild() { (source, connected) = Connection.makeSource(config) }
 
+    /// Préfixe des listes en cache : inclut le filtre de bibliothèque (Synology « Espace perso »), pour que les listes
+    /// filtrées et complètes ne se mélangent jamais (chargement en cours au moment du changement de réglage).
+    var cacheKey: String { config.library.map { "\(id)~\($0)" } ?? id }
+
     /// Clé du trousseau propre à cette connexion.
     func secretKey(_ name: String) -> String { "\(config.id).\(name)" }
 
@@ -34,7 +38,7 @@ final class Connection {
         case .audioStation:
             let sid = Keychain.get("\(c.id).sid")
             let url = URL(string: c.url) ?? URL(string: "https://invalide.local")!
-            return (AudioStationSource(id: c.id, client: AudioStationClient(baseURL: url, sid: sid)), sid != nil)
+            return (AudioStationSource(id: c.id, client: AudioStationClient(baseURL: url, sid: sid, library: c.library ?? "all")), sid != nil)
         case .subsonic:
             guard let pw = Keychain.get("\(c.id).password"), let url = URL(string: c.url) else { return (UnavailableSource(id: c.id, kind: c.kind), false) }
             return (SubsonicSource(id: c.id, baseURL: url, user: c.account, password: pw), true)
@@ -256,6 +260,16 @@ extension AppModel {
         sheet = nil
         show(c.connected ? "Adresse enregistrée" : "Adresse enregistrée — reconnectez-vous")
         stack.forEach { $0.refresh() }
+    }
+
+    /// Synology Audio Station : espace personnel seulement, ou personnel et partagé.
+    func setPersonalOnly(_ c: Connection, _ on: Bool) {
+        c.config.library = on ? "personal" : nil
+        c.rebuild()
+        saveConnections()
+        dataCache.clear()                      // listes déjà vues : recalculées avec le nouveau filtre
+        show(on ? "« \(c.name) » : espace personnel seulement" : "« \(c.name) » : espaces personnel et partagé")
+        refreshAll()
     }
 
     func rename(_ c: Connection, _ name: String) {

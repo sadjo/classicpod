@@ -8,7 +8,8 @@ extension AppModel {
 
     /// Pastille des titres gardés (listes de titres).
     func offlineBadge(_ t: Track) -> String? {
-        offline.isKept(t.id) ? "IPHONE" : (offline.isWanted(t.id) ? "↓" : nil)
+        // Gardé ou en attente : icônes à droite du titre (marks), mises à jour à l'affichage.
+        nil
     }
 
     /// Ligne d'accueil « Sur l'iPhone » (si des titres sont gardés ou en cours).
@@ -134,9 +135,9 @@ extension AppModel {
     /// « Garder sur l'iPhone » / « Retirer de l'iPhone » pour un titre (pas Spotify).
     func offlineTrackAction(_ t: Track) -> MenuItem? {
         guard connection(t.id.source)?.kind != .spotify else { return nil }
-        if offline.isWanted(t.id) {
-            return MenuItem(title: "✕ Retirer de l'iPhone", subtitle: offline.isKept(t.id) ? nil : "téléchargement en attente",
-                            action: { [unowned self] in offline.remove(track: t.id); pop(); show("Titre retiré de l'iPhone") })
+        if offline.isWanted(t) {
+            return MenuItem(title: "✕ Retirer de l'iPhone", subtitle: offline.isKept(t) ? nil : "téléchargement en attente",
+                            action: { [unowned self] in offline.remove(track: t); pop(); show("Titre retiré de l'iPhone") })
         }
         return MenuItem(title: "↓ Garder sur l'iPhone", subtitle: "écoute sans réseau",
                         action: { [unowned self] in keepOnPhone([t]); pop() })
@@ -146,7 +147,7 @@ extension AppModel {
     func offlineGroupAction(_ c: Connection, id: ItemID, kind: OfflineIndex.Group.Kind, title: String, subtitle: String,
                             cover: CoverRef?, tracks: @escaping @MainActor () async throws -> [Track]) -> MenuItem? {
         guard c.kind != .spotify else { return nil }
-        if offline.index.group(id) != nil {
+        if offline.group(id, kind: kind, title: title) != nil {
             return MenuItem(title: "✕ Retirer de l'iPhone", action: { [unowned self] in
                 offline.remove(group: id); pop(); show("« \(title) » retiré de l'iPhone")
             })
