@@ -5,6 +5,11 @@
 What's new in the app published on the App Store, version by version. Upcoming features are on the
 [roadmap](ROADMAP.en.md).
 
+## 1.2.1 — December 2026
+
+**Improvements**
+- App built with the iOS 27 SDK (Xcode 27).
+
 ## 1.2 — December 17, 2026
 
 **New**

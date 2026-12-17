@@ -29,7 +29,9 @@ jobs:
   publier:
     needs: tests
     if: ${{ vars.APPSTORE_ENABLED == 'true' }}
-    runs-on: macos-15
+    # Image « Xcode 27 » de GitHub (macOS 27, Apple Silicon) : SDK iOS 27 exigé par l'App Store à partir d'avril 2027
+    # (avertissement ITMS-90725). Les images macos-15 / macos-26 s'arrêtent à Xcode 26.
+    runs-on: xcode-27
     env:
       KEYCHAIN: build.keychain
     steps:
@@ -37,10 +39,14 @@ jobs:
 
       - name: Xcode le plus récent (SDK iOS exigé par l'App Store)
         run: |
-          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          # Versions finales seulement : les « Release Candidate » et bêtas (et leurs liens) sont écartées.
+          X=$(for a in /Applications/Xcode_*.app; do r=$(realpath "$a"); case "$r" in *Release_Candidate*|*[Bb]eta*) ;; *) echo "$r";; esac; done \
+              | sort -uV | tail -1)
           sudo xcode-select -s "$X"
           xcodebuild -version
           xcrun -sdk iphoneos -show-sdk-path
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          [ "${SDK%%.*}" -ge 27 ] || { echo "::error::SDK iOS $SDK : l'App Store exige le SDK iOS 27 ou plus récent"; exit 1; }
 
       - name: Numéro de version (étiquette vX.Y.Z)
         run: |

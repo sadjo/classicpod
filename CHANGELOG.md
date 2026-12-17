@@ -5,6 +5,11 @@
 Les évolutions de l'app publiée sur l'App Store, version par version. Les fonctions à venir sont sur la
 [feuille de route](ROADMAP.md).
 
+## 1.2.1 — décembre 2026
+
+**Améliorations**
+- App compilée avec le SDK iOS 27 (Xcode 27).
+
 ## 1.2 — 17 décembre 2026
 
 **Nouveautés**
