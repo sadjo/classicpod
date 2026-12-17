@@ -40,8 +40,8 @@ jobs:
       - name: Xcode le plus récent (SDK iOS exigé par l'App Store)
         run: |
           # Versions finales seulement : les « Release Candidate » et bêtas (et leurs liens) sont écartées.
-          X=$(for a in /Applications/Xcode_*.app; do r=$(realpath "$a"); case "$r" in *Release_Candidate*|*[Bb]eta*) ;; *) echo "$r";; esac; done \
-              | sort -uV | tail -1)
+          # (pas de « case » dans $(…) : le bash 3.2 de macOS ne sait pas le lire)
+          X=$(for a in /Applications/Xcode_*.app; do realpath "$a"; done | grep -viE "release_candidate|beta" | sort -uV | tail -1)
           sudo xcode-select -s "$X"
           xcodebuild -version
           xcrun -sdk iphoneos -show-sdk-path
