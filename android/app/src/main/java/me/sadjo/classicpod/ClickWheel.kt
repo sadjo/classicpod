@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import me.sadjo.classicpod.core.tr
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -66,7 +67,7 @@ fun ClickWheel(model: AppModel, theme: Theme, modifier: Modifier) {
         val density = LocalDensity.current
         val rPx = with(density) { d.toPx() } / 2
 
-        Box(Modifier.size(d).semantics { contentDescription = "Molette" }
+        Box(Modifier.size(d).semantics { contentDescription = tr("Molette") }
             .pointerInput(Unit) {
                 fun zoneOf(p: Offset): Zone {
                     val dx = p.x - rPx; val dy = p.y - rPx

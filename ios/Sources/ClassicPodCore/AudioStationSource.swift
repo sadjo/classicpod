@@ -40,9 +40,9 @@ public final class AudioStationSource: MusicSource, @unchecked Sendable {
               cover: CoverRef(source: id, kind: .track, id: s.id, label: s.album.isEmpty ? s.displayTitle : s.album))
     }
     func playlistItem(_ p: Playlist) -> PlaylistItem {
-        let badge = p.isPredefined ? "SYNO" : p.isSmart ? "AUTO" : (p.isShared ? "PARTAGÉE" : "PERSO")
+        let badge = p.isPredefined ? "SYNO" : p.isSmart ? tr("AUTO") : (p.isShared ? tr("PARTAGÉE") : tr("PERSO"))
         return PlaylistItem(id: ItemID(source: id, raw: p.id), name: p.name, badge: badge, canDelete: !p.isPredefined,
-                            lockedReason: p.isPredefined ? "Liste prédéfinie d'Audio Station : non supprimable" : nil)
+                            lockedReason: p.isPredefined ? tr("Liste prédéfinie d'Audio Station : non supprimable") : nil)
     }
 
     /// Erreurs d'Audio Station → erreurs communes (session expirée = se reconnecter).
@@ -103,7 +103,7 @@ public final class AudioStationSource: MusicSource, @unchecked Sendable {
             catch let e where Self.playlistGone(e) {
                 // Playlist recréée sous un autre identifiant (fichiers déplacés entre bibliothèques) : retrouvée par son nom.
                 guard let n = try await client.playlists().first(where: { $0.id != playlist.id.raw && $0.name.lowercased() == playlist.name.lowercased() }) else {
-                    throw SourceError.message("Cette playlist n'existe plus sur le serveur.")
+                    throw SourceError.message(tr("Cette playlist n'existe plus sur le serveur."))
                 }
                 return try await client.playlist(id: n.id).songs.map(track)
             }
@@ -173,7 +173,7 @@ public final class AudioStationSource: MusicSource, @unchecked Sendable {
     }
 
     public func deletePlaylist(_ p: PlaylistItem) async throws {
-        guard p.canDelete else { throw SourceError.message(p.lockedReason ?? "Playlist non supprimable") }
+        guard p.canDelete else { throw SourceError.message(p.lockedReason ?? tr("Playlist non supprimable")) }
         try await call { try await client.deletePlaylist(id: p.id.raw) }
     }
 }

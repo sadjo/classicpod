@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import me.sadjo.classicpod.core.AlbumItem
 import me.sadjo.classicpod.core.ArtistItem
 import me.sadjo.classicpod.core.GenreItem
+import me.sadjo.classicpod.core.L10n
 import me.sadjo.classicpod.core.Palette
 import me.sadjo.classicpod.core.PlaylistItem
 import me.sadjo.classicpod.core.PlaylistOrder
@@ -16,6 +17,7 @@ import me.sadjo.classicpod.core.StreamQuality
 import me.sadjo.classicpod.core.Track
 import me.sadjo.classicpod.core.formatDuration
 import me.sadjo.classicpod.core.nextValue
+import me.sadjo.classicpod.core.tr
 
 // Écrans de l'app (maquettes/app-classicpod.html) : les mêmes pour toutes les connexions.
 // Port de ios/Sources/ClassicPod/Screens.swift.
@@ -28,15 +30,15 @@ fun AppModel.homeScreen() = Screen("ClassicPod", build = {
     val items = mutableListOf<MenuItem>()
     // Favoris en premier, seulement s'il y en a.
     if (favorites.isNotEmpty()) {
-        items += MenuItem("Favoris", detail = "${favorites.size}", chevron = true, icon = MenuIcon.Star, action = { push(favoritesScreen()) })
+        items += MenuItem(tr("Favoris"), detail = "${favorites.size}", chevron = true, icon = MenuIcon.Star, action = { push(favoritesScreen()) })
     }
     offlineHomeItem()?.let { items += it }
     if (connections.isEmpty()) {
-        items += MenuItem("Ajouter une connexion", "Synology Audio Station…", chevron = true, action = { sheet = SheetKind.AddConnection })
+        items += MenuItem(tr("Ajouter une connexion"), "Synology Audio Station…", chevron = true, action = { sheet = SheetKind.AddConnection })
     }
-    if (!network.online) items += MenuItem("⚠ Hors ligne", "pas de réseau : listes déjà vues seulement")
+    if (!network.online) items += MenuItem(tr("⚠ Hors ligne"), tr("pas de réseau : listes déjà vues seulement"))
     for (c in connections.filter { !it.connected }) {
-        items += MenuItem("⚠ ${c.name}", "connexion requise · appui court", action = { sheet = SheetKind.Login(c.id) })
+        items += MenuItem("⚠ ${c.name}", tr("connexion requise · appui court"), action = { sheet = SheetKind.Login(c.id) })
     }
     items += connections.map { c ->
         MenuItem(c.name, healthLine(c) ?: c.kind.label, if (c.connected) c.health.symbol else null, chevron = true,
@@ -49,18 +51,18 @@ fun AppModel.homeScreen() = Screen("ClassicPod", build = {
             },
             prefetch = { if (c.connected) dPlaylists(c) })
     }
-    items += MenuItem("En cours", if (player.queue.isEmpty()) null else "${player.queue.size} titre(s) · maintenir : vider",
+    items += MenuItem(tr("En cours"), if (player.queue.isEmpty()) null else tr("{0} titre(s) · maintenir : vider", player.queue.size),
         chevron = true, icon = MenuIcon.NowPlaying, action = { push(nowPlayingScreen()) },
         longAction = {
-            if (player.queue.isNotEmpty()) { player.clear(); top.refresh(); show("Liste de lecture vidée") }
+            if (player.queue.isNotEmpty()) { player.clear(); top.refresh(); show(tr("Liste de lecture vidée")) }
         })
-    items += MenuItem("Lecture aléatoire", if (connections.any { it.connected }) null else "aucune connexion", icon = MenuIcon.Shuffle,
+    items += MenuItem(tr("Lecture aléatoire"), if (connections.any { it.connected }) null else tr("aucune connexion"), icon = MenuIcon.Shuffle,
         action = { shuffleAll() })
-    items += MenuItem("Réglages", chevron = true, icon = MenuIcon.Gear, action = { push(settingsScreen()) })
+    items += MenuItem(tr("Réglages"), chevron = true, icon = MenuIcon.Gear, action = { push(settingsScreen()) })
     items
 })
 
-fun nowPlayingScreen() = Screen("En cours", Screen.Kind.nowPlaying)
+fun nowPlayingScreen() = Screen(tr("En cours"), Screen.Kind.nowPlaying)
 
 fun AppModel.playAndShow(tracks: List<Track>, at: Int) {
     if (tracks.isEmpty()) return
@@ -72,12 +74,12 @@ fun AppModel.playAndShow(tracks: List<Track>, at: Int) {
 fun AppModel.shuffleAll() {
     // Spotify exclu : ses titres ne sont jamais mêlés à ceux d'autres services (règles de Spotify).
     val open = connections.filter { it.connected && it.kind != SourceKind.spotify }
-    if (open.isEmpty()) { show("Aucune connexion ouverte"); return }
-    show("Lecture aléatoire…")
+    if (open.isEmpty()) { show(tr("Aucune connexion ouverte")); return }
+    show(tr("Lecture aléatoire…"))
     scope.launch {
         val all = mutableListOf<Track>()
         for (c in open) all += runCatching { dTracks(c) }.getOrDefault(emptyList())
-        if (all.isEmpty()) show("Aucun morceau") else playAndShow(all.shuffled(), 0)
+        if (all.isEmpty()) show(tr("Aucun morceau")) else playAndShow(all.shuffled(), 0)
     }
 }
 
@@ -90,14 +92,14 @@ fun sourceScreen(title: String, c: Connection, loader: suspend () -> List<MenuIt
 fun AppModel.sourceScreen(c: Connection): Screen {
     val s = Screen(c.name, build = {
         val items = mutableListOf(
-            MenuItem("Artistes", chevron = true, action = { push(artistsScreen(c)) }, prefetch = { dArtists(c) }),
-            MenuItem("Albums", chevron = true, action = { push(albumsScreen(c, "Albums")) }, prefetch = { dAlbums(c) }),
-            MenuItem("Morceaux", chevron = true, action = { push(allTracksScreen(c)) }, prefetch = { dTracks(c) }),
+            MenuItem(tr("Artistes"), chevron = true, action = { push(artistsScreen(c)) }, prefetch = { dArtists(c) }),
+            MenuItem(tr("Albums"), chevron = true, action = { push(albumsScreen(c, tr("Albums"))) }, prefetch = { dAlbums(c) }),
+            MenuItem(tr("Morceaux"), chevron = true, action = { push(allTracksScreen(c)) }, prefetch = { dTracks(c) }),
         )
-        if (c.source.hasGenres) items += MenuItem("Genres", chevron = true, action = { push(genresScreen(c)) }, prefetch = { dGenres(c) })
-        items += MenuItem("Playlists", chevron = true, action = { push(playlistsScreen(c)) }, prefetch = { dPlaylists(c) })
+        if (c.source.hasGenres) items += MenuItem(tr("Genres"), chevron = true, action = { push(genresScreen(c)) }, prefetch = { dGenres(c) })
+        items += MenuItem(tr("Playlists"), chevron = true, action = { push(playlistsScreen(c)) }, prefetch = { dPlaylists(c) })
         // Spotify : pas de recherche pour l'instant (quota de requêtes vite épuisé).
-        if (c.kind != SourceKind.spotify) items += MenuItem("Rechercher", chevron = true, action = { sheet = SheetKind.Search(c.id) })
+        if (c.kind != SourceKind.spotify) items += MenuItem(tr("Rechercher"), chevron = true, action = { sheet = SheetKind.Search(c.id) })
         items
     })
     s.sourceID = c.id
@@ -105,7 +107,7 @@ fun AppModel.sourceScreen(c: Connection): Screen {
     return s
 }
 
-fun AppModel.artistsScreen(c: Connection) = sourceScreen("Artistes", c) {
+fun AppModel.artistsScreen(c: Connection) = sourceScreen(tr("Artistes"), c) {
     val artists = dArtists(c)
     if (c.kind == SourceKind.audioStation) warm { dAlbums(c) }     // images de repli des artistes
     val items = artists.map { a ->
@@ -113,18 +115,18 @@ fun AppModel.artistsScreen(c: Connection) = sourceScreen("Artistes", c) {
             prefetch = { dAlbums(c, artist = a) }, longAction = artistLongAction(c, a))
     }
     covers.prefetch(items.mapNotNull { it.cover })
-    listOf(carouselEntry("Artistes", items)) + items
+    listOf(carouselEntry(tr("Artistes"), items)) + items
 }
 
 /** Artiste : Albums, Morceaux. */
 fun AppModel.artistScreen(c: Connection, a: ArtistItem): Screen {
     val s = Screen(a.displayName, build = {
         val items = mutableListOf(
-            MenuItem("Albums", chevron = true, action = { push(albumsScreen(c, a.displayName, artist = a)) }, prefetch = { dAlbums(c, artist = a) }),
+            MenuItem(tr("Albums"), chevron = true, action = { push(albumsScreen(c, a.displayName, artist = a)) }, prefetch = { dAlbums(c, artist = a) }),
         )
         // Spotify : les titres d'un artiste passent par la recherche, retirée pour l'instant (quota).
         if (c.kind != SourceKind.spotify) {
-            items += MenuItem("Morceaux", chevron = true, action = { push(artistTracksScreen(c, a)) }, prefetch = { dTracks(c, artist = a) })
+            items += MenuItem(tr("Morceaux"), chevron = true, action = { push(artistTracksScreen(c, a)) }, prefetch = { dTracks(c, artist = a) })
         }
         items
     })
@@ -132,16 +134,16 @@ fun AppModel.artistScreen(c: Connection, a: ArtistItem): Screen {
     return s
 }
 
-fun AppModel.artistTracksScreen(c: Connection, a: ArtistItem) = sourceScreen("Morceaux · ${a.displayName}", c) {
+fun AppModel.artistTracksScreen(c: Connection, a: ArtistItem) = sourceScreen(tr("Morceaux · {0}", a.displayName), c) {
     val tracks = dTracks(c, artist = a)
     listOf(
-        MenuItem("▶ Tout lire", detail = "${tracks.size}", action = { playAndShow(tracks, 0) }),
-        MenuItem("⤮ Aléatoire", action = { playAndShow(tracks.shuffled(), 0) }),
+        MenuItem(tr("▶ Tout lire"), detail = "${tracks.size}", action = { playAndShow(tracks, 0) }),
+        MenuItem(tr("⤮ Aléatoire"), action = { playAndShow(tracks.shuffled(), 0) }),
     ) + trackItems(tracks)
 }
 
 /** Ligne « Carrousel » en tête d'une liste d'artistes ou d'albums. */
-fun AppModel.carouselEntry(title: String, items: List<MenuItem>) = MenuItem("Carrousel", chevron = true, icon = MenuIcon.Carousel, action = {
+fun AppModel.carouselEntry(title: String, items: List<MenuItem>) = MenuItem(tr("Carrousel"), chevron = true, icon = MenuIcon.Carousel, action = {
     val s = Screen(title, Screen.Kind.carousel)
     s.sourceID = top.sourceID          // même connexion que la liste (règles de Spotify, logo)
     s.items = items
@@ -152,7 +154,7 @@ fun AppModel.albumsScreen(c: Connection, title: String, artist: ArtistItem? = nu
     val albums = dAlbums(c, artist, genre)
     val items = mutableListOf<MenuItem>()
     if (genre != null) {
-        items += MenuItem("▶ Tous les morceaux", action = {
+        items += MenuItem(tr("▶ Tous les morceaux"), action = {
             scope.launch {
                 try { playAndShow(dTracks(c, artist, genre), 0) } catch (e: Exception) { show(errorText(e)) }
             }
@@ -174,8 +176,8 @@ fun AppModel.albumScreen(c: Connection, album: AlbumItem) = sourceScreen(album.d
     val tracks = dAlbumTracks(c, album)
     val multiDisc = tracks.map { it.disc }.toSet().size > 1
     listOf(
-        MenuItem("▶ Tout lire", detail = "${tracks.size}", action = { playAndShow(tracks, 0) }),
-        MenuItem("⤮ Aléatoire", action = { playAndShow(tracks.shuffled(), 0) }),
+        MenuItem(tr("▶ Tout lire"), detail = "${tracks.size}", action = { playAndShow(tracks, 0) }),
+        MenuItem(tr("⤮ Aléatoire"), action = { playAndShow(tracks.shuffled(), 0) }),
     ) + tracks.mapIndexed { i, t ->
         val n = if (t.track > 0) (if (multiDisc) "${t.disc}-${t.track}" else "${t.track}") else "${i + 1}"
         MenuItem("$n. ${t.displayTitle}", if (t.artist != album.artist && t.artist.isNotEmpty()) t.artist else null,
@@ -184,52 +186,52 @@ fun AppModel.albumScreen(c: Connection, album: AlbumItem) = sourceScreen(album.d
     }
 }
 
-fun AppModel.allTracksScreen(c: Connection) = sourceScreen("Morceaux", c) {
+fun AppModel.allTracksScreen(c: Connection) = sourceScreen(tr("Morceaux"), c) {
     val tracks = dTracks(c)
-    listOf(MenuItem("⤮ Aléatoire", detail = "${tracks.size}", action = { playAndShow(tracks.shuffled(), 0) })) + trackItems(tracks)
+    listOf(MenuItem(tr("⤮ Aléatoire"), detail = "${tracks.size}", action = { playAndShow(tracks.shuffled(), 0) })) + trackItems(tracks)
 }
 
 fun AppModel.trackItems(tracks: List<Track>) = tracks.mapIndexed { i, t ->
     MenuItem(t.displayTitle, t.artist, marks = { marks(t) }, action = { playAndShow(tracks, i) }, longAction = { push(trackActionsScreen(t)) })
 }
 
-fun AppModel.genresScreen(c: Connection) = sourceScreen("Genres", c) {
+fun AppModel.genresScreen(c: Connection) = sourceScreen(tr("Genres"), c) {
     dGenres(c).map { g ->
         MenuItem(g.displayName, chevron = true, action = { push(albumsScreen(c, g.displayName, genre = g)) }, prefetch = { dAlbums(c, genre = g) })
     }
 }
 
-fun AppModel.searchResultsScreen(c: Connection, keyword: String) = sourceScreen("« $keyword »", c) {
+fun AppModel.searchResultsScreen(c: Connection, keyword: String) = sourceScreen(tr("« {0} »", keyword), c) {
     val r = call(c) { it.search(keyword) }
     val items = mutableListOf<MenuItem>()
-    items += r.artists.map { a -> MenuItem(a.displayName, badge = "ARTISTE", chevron = true, action = { push(artistScreen(c, a)) }) }
+    items += r.artists.map { a -> MenuItem(a.displayName, badge = tr("ARTISTE"), chevron = true, action = { push(artistScreen(c, a)) }) }
     items += r.albums.map { al ->
-        MenuItem(al.displayTitle, al.artist, badge = "ALBUM", marks = { marks(c, al) }, chevron = true,
+        MenuItem(al.displayTitle, al.artist, badge = tr("ALBUM"), marks = { marks(c, al) }, chevron = true,
             action = { push(albumScreen(c, al)) }, longAction = { push(albumActionsScreen(c, al)) })
     }
     items += trackItems(r.tracks)
-    items.ifEmpty { listOf(MenuItem("Aucun résultat")) }
+    items.ifEmpty { listOf(MenuItem(tr("Aucun résultat"))) }
 }
 
 /** Actions sur un titre (appui long). */
 fun AppModel.trackActionsScreen(t: Track) = Screen(t.displayTitle, build = {
-    val items = mutableListOf(MenuItem("Lire maintenant", action = { pop(); playAndShow(listOf(t), 0) }))
+    val items = mutableListOf(MenuItem(tr("Lire maintenant"), action = { pop(); playAndShow(listOf(t), 0) }))
     val c = connection(t.id.source)
     if (c != null && c.source.canRate) {
         val r = t.rating ?: 0
-        items += MenuItem("Note", detail = "★".repeat(r) + "☆".repeat(5 - r), chevron = true, action = { push(ratingScreen(c, t)) })
+        items += MenuItem(tr("Note"), detail = "★".repeat(r) + "☆".repeat(5 - r), chevron = true, action = { push(ratingScreen(c, t)) })
     }
     offlineTrackAction(t)?.let { items += it }
     openInAppItem(t.id.source, t.id.raw, "track")?.let { items += it }
-    items += MenuItem("Annuler", action = { pop() })
+    items += MenuItem(tr("Annuler"), action = { pop() })
     items
 })
 
-fun AppModel.ratingScreen(c: Connection, t: Track) = Screen("Note", selection = t.rating ?: 0, build = {
+fun AppModel.ratingScreen(c: Connection, t: Track) = Screen(tr("Note"), selection = t.rating ?: 0, build = {
     (0..5).map { n ->
-        MenuItem(if (n == 0) "Aucune" else "★".repeat(n), action = {
+        MenuItem(if (n == 0) tr("Aucune") else "★".repeat(n), action = {
             scope.launch {
-                try { call(c) { it.setRating(t, n) }; show("Note enregistrée") } catch (e: Exception) { show(errorText(e)) }
+                try { call(c) { it.setRating(t, n) }; show(tr("Note enregistrée")) } catch (e: Exception) { show(errorText(e)) }
             }
             pop(); pop()
         })
@@ -238,7 +240,7 @@ fun AppModel.ratingScreen(c: Connection, t: Track) = Screen("Note", selection = 
 
 // MARK: - Playlists
 
-fun AppModel.playlistsScreen(c: Connection) = sourceScreen("Playlists", c) {
+fun AppModel.playlistsScreen(c: Connection) = sourceScreen(tr("Playlists"), c) {
     dPlaylists(c).map { p ->
         MenuItem(p.name, badge = p.badge, marks = { marks(c, p) }, chevron = true,
             action = { push(playlistScreen(c, p)) }, prefetch = { dPlaylistTracks(c, p) },
@@ -248,10 +250,10 @@ fun AppModel.playlistsScreen(c: Connection) = sourceScreen("Playlists", c) {
 
 /** Suppression d'une playlist (appui long sur le bouton central), à confirmer : « Annuler » est sélectionné. */
 fun AppModel.confirmDeletePlaylist(c: Connection, p: PlaylistItem) {
-    push(Screen("Supprimer ?", build = {
+    push(Screen(tr("Supprimer ?"), build = {
         listOf(
-            MenuItem("Annuler", action = { pop() }),
-            MenuItem("Supprimer « ${p.name} »", "les morceaux restent sur le serveur", action = { scope.launch { deletePlaylist(c, p) } }),
+            MenuItem(tr("Annuler"), action = { pop() }),
+            MenuItem(tr("Supprimer « {0} »", p.name), tr("les morceaux restent sur le serveur"), action = { scope.launch { deletePlaylist(c, p) } }),
         )
     }))
 }
@@ -261,7 +263,7 @@ private suspend fun AppModel.deletePlaylist(c: Connection, p: PlaylistItem) {
         call(c) { it.deletePlaylist(p) }
         updateSettings { it.copy(playlistOrders = it.playlistOrders - p.id.key) }
         haptics.click()
-        show("« ${p.name} » supprimée")
+        show(tr("« {0} » supprimée", p.name))
         popKeeping()
         if (top.loader != null) reload(top)
     } catch (e: Exception) {
@@ -283,14 +285,14 @@ fun AppModel.playlistScreen(c: Connection, p: PlaylistItem): Screen {
             val shown = if (order == PlaylistOrder.recents) numbered.reversed() else numbered
             val tracks = shown.map { it.value }
             listOf(
-                MenuItem("▶ Tout lire", detail = "${tracks.size}", action = { playAndShow(tracks, 0) }),
-                MenuItem("⤮ Aléatoire", action = { playAndShow(tracks.shuffled(), 0) }),
-                MenuItem("⇅ Ordre", if (settings.playlistOrders[key] == null) "ordre par défaut (Réglages)" else "choisi pour cette playlist",
+                MenuItem(tr("▶ Tout lire"), detail = "${tracks.size}", action = { playAndShow(tracks, 0) }),
+                MenuItem(tr("⤮ Aléatoire"), action = { playAndShow(tracks.shuffled(), 0) }),
+                MenuItem(tr("⇅ Ordre"), if (settings.playlistOrders[key] == null) tr("ordre par défaut (Réglages)") else tr("choisi pour cette playlist"),
                     order.label, action = {
                         updateSettings { it.withOrder(order.toggled, key) }
                         screen.refresh()
-                        show(if (order.toggled == PlaylistOrder.recents) "Récents d'abord — gardé pour la prochaine fois"
-                             else "Ordre de la playlist — gardé pour la prochaine fois")
+                        show(if (order.toggled == PlaylistOrder.recents) tr("Récents d'abord — gardé pour la prochaine fois")
+                             else tr("Ordre de la playlist — gardé pour la prochaine fois"))
                     }),
             ) + shown.mapIndexed { i, e ->
                 MenuItem("${e.index + 1}. ${e.value.displayTitle}", e.value.artist, formatDuration(e.value.duration.toDouble()),
@@ -304,13 +306,13 @@ fun AppModel.playlistScreen(c: Connection, p: PlaylistItem): Screen {
 
 // MARK: - Réglages
 
-fun AppModel.settingsScreen() = Screen("Réglages", build = {
+fun AppModel.settingsScreen() = Screen(tr("Réglages"), build = {
     listOf(
-        MenuItem("Connexions", "ajouter, modifier, ordre de l'accueil", "${connections.size}", chevron = true, action = { push(connectionsScreen()) }),
-        MenuItem("Qualité", "lecture Wi-Fi et 4G / 5G", chevron = true, action = { push(qualityScreen()) }),
-        MenuItem("Apparence", "écran, couleurs, vibrations, playlists", chevron = true, action = { push(lookScreen()) }),
-        MenuItem("Aide", "molette, connexions, écoute, hors ligne…", chevron = true, action = { push(helpScreen()) }),
-        MenuItem("À propos", "version, mentions légales, confidentialité", "v$appVersion", chevron = true, action = { push(aboutScreen()) }),
+        MenuItem(tr("Connexions"), tr("ajouter, modifier, ordre de l'accueil"), "${connections.size}", chevron = true, action = { push(connectionsScreen()) }),
+        MenuItem(tr("Qualité"), tr("lecture Wi-Fi et 4G / 5G"), chevron = true, action = { push(qualityScreen()) }),
+        MenuItem(tr("Apparence"), tr("écran, couleurs, vibrations, playlists"), chevron = true, action = { push(lookScreen()) }),
+        MenuItem(tr("Aide"), tr("molette, connexions, écoute, hors ligne…"), chevron = true, action = { push(helpScreen()) }),
+        MenuItem(tr("À propos"), tr("version, mentions légales, confidentialité"), "v$appVersion", chevron = true, action = { push(aboutScreen()) }),
     )
 })
 
@@ -318,52 +320,53 @@ val appVersion: String get() = BuildConfig.VERSION_NAME
 
 fun AppModel.openURL(url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        .onFailure { show("Aucune app pour ouvrir ce lien") }
+        .onFailure { show(tr("Aucune app pour ouvrir ce lien")) }
 }
 
 /** À propos : version, éditeur, site, confidentialité et mentions légales (marques des services). */
 fun AppModel.aboutScreen(): Screen {
-    val site = "https://sadjo.github.io/classicpod/"
-    return Screen("À propos", build = {
+    // Site dans la langue de l'app : anglais à la racine, français dans fr/.
+    val site = "https://sadjo.github.io/classicpod/" + if (L10n.language == "fr") "fr/" else ""
+    return Screen(tr("À propos"), build = {
         listOf(
-            MenuItem("ClassicPod", "lecteur de musique à molette", "v$appVersion (${BuildConfig.VERSION_CODE})"),
-            MenuItem("© 2026 sadjo", "tous droits réservés"),
-            MenuItem("Site et documentation", shortURL(site), chevron = true, action = { openURL(site) }),
-            MenuItem("Confidentialité", "aucune donnée collectée par l'éditeur", chevron = true, action = { openURL(site + "confidentialite.html") }),
-            MenuItem("Mentions légales", "marques et services tiers", chevron = true, action = { push(legalScreen()) }),
+            MenuItem("ClassicPod", tr("lecteur de musique à molette"), "v$appVersion (${BuildConfig.VERSION_CODE})"),
+            MenuItem("© 2026 sadjo", tr("tous droits réservés")),
+            MenuItem(tr("Site et documentation"), shortURL(site), chevron = true, action = { openURL(site) }),
+            MenuItem(tr("Confidentialité"), tr("aucune donnée collectée par l'éditeur"), chevron = true, action = { openURL(site + "confidentialite.html") }),
+            MenuItem(tr("Mentions légales"), tr("marques et services tiers"), chevron = true, action = { push(legalScreen()) }),
         )
     })
 }
 
 /** Mentions légales : éditeur, licence, indépendance vis-à-vis des services et marques citées. */
-fun legalScreen() = Screen("Mentions légales", build = {
+fun legalScreen() = Screen(tr("Mentions légales"), build = {
     listOf(
-        MenuItem("Éditeur", "sadjo — © 2026, tous droits réservés"),
-        MenuItem("App indépendante", "non affiliée aux services ci-dessous, ni approuvée par eux"),
-        MenuItem("Spotify", "Spotify® est une marque de Spotify AB ; compte Premium requis"),
-        MenuItem("Synology", "Synology® et Audio Station sont des marques de Synology Inc."),
-        MenuItem("Subsonic, Navidrome", "marques de leurs auteurs respectifs"),
-        MenuItem("Jellyfin, Emby", "marques de leurs auteurs respectifs"),
-        MenuItem("Android, Google Play", "marques de Google LLC"),
-        MenuItem("Vos données", "restent sur le téléphone (coffre chiffré) et vos serveurs"),
+        MenuItem(tr("Éditeur"), tr("sadjo — © 2026, tous droits réservés")),
+        MenuItem(tr("App indépendante"), tr("non affiliée aux services ci-dessous, ni approuvée par eux")),
+        MenuItem("Spotify", tr("Spotify® est une marque de Spotify AB ; compte Premium requis")),
+        MenuItem("Synology", tr("Synology® et Audio Station sont des marques de Synology Inc.")),
+        MenuItem("Subsonic, Navidrome", tr("marques de leurs auteurs respectifs")),
+        MenuItem("Jellyfin, Emby", tr("marques de leurs auteurs respectifs")),
+        MenuItem("Android, Google Play", tr("marques de Google LLC")),
+        MenuItem(tr("Vos données"), tr("restent sur le téléphone (coffre chiffré) et vos serveurs")),
     )
 })
 
 fun shortURL(s: String) = s.removePrefix("https://").removePrefix("http://")
 
-fun AppModel.connectionsScreen() = Screen("Connexions", build = {
+fun AppModel.connectionsScreen() = Screen(tr("Connexions"), build = {
     connections.map { c ->
         MenuItem(c.name, c.kind.label, if (c.connected) "✓" else "⚠", chevron = true, action = { push(connectionScreen(c)) })
-    } + (if (connections.size > 1) listOf(MenuItem("Ordre de l'accueil", "déplacer les connexions", chevron = true, icon = MenuIcon.Move,
+    } + (if (connections.size > 1) listOf(MenuItem(tr("Ordre de l'accueil"), tr("déplacer les connexions"), chevron = true, icon = MenuIcon.Move,
         action = { push(connectionOrderScreen()) })) else emptyList()) +
-        MenuItem("+ Ajouter une connexion", chevron = true, action = { sheet = SheetKind.AddConnection })
+        MenuItem(tr("+ Ajouter une connexion"), chevron = true, action = { sheet = SheetKind.AddConnection })
 })
 
 /** Appui long sur un artiste : lien vers l'artiste dans Spotify (règles de la marque). */
 fun AppModel.artistLongAction(c: Connection, a: ArtistItem): (() -> Unit)? {
     if (c.kind != SourceKind.spotify) return null
     val link = spotifyLinkItem("artist", a.id.raw)
-    return { push(Screen(a.displayName, build = { listOf(link, MenuItem("Annuler", action = { pop() })) })) }
+    return { push(Screen(a.displayName, build = { listOf(link, MenuItem(tr("Annuler"), action = { pop() })) })) }
 }
 
 /**
@@ -372,15 +375,15 @@ fun AppModel.artistLongAction(c: Connection, a: ArtistItem): (() -> Unit)? {
  */
 fun AppModel.connectionOrderScreen(): Screen {
     var picked: String? = null
-    val s = Screen("Ordre de l'accueil")
+    val s = Screen(tr("Ordre de l'accueil"))
     s.build = {
         connections.map { c ->
             val moving = picked == c.id
-            MenuItem(c.name, if (moving) "molette : déplacer · appui central : poser" else c.kind.label + " · glisser pour déplacer",
+            MenuItem(c.name, if (moving) tr("molette : déplacer · appui central : poser") else tr("{0} · glisser pour déplacer", c.kind.label),
                 icon = if (moving) MenuIcon.Move else MenuIcon.Source(c.kind),
                 action = {
                     if (picked == null) { picked = c.id; haptics.click() }
-                    else { picked = null; saveConnections(); haptics.click(); show("Ordre enregistré") }
+                    else { picked = null; saveConnections(); haptics.click(); show(tr("Ordre enregistré")) }
                     s.refresh()
                 })
         }
@@ -401,7 +404,7 @@ fun AppModel.connectionOrderScreen(): Screen {
             picked = null
             saveConnections()
             s.refresh()
-            show("Ordre enregistré")
+            show(tr("Ordre enregistré"))
         }
     }
     s.refresh()
@@ -411,30 +414,30 @@ fun AppModel.connectionOrderScreen(): Screen {
 /** Fiche d'une connexion : nom, adresse, compte, connexion, ordre, suppression. */
 fun AppModel.connectionScreen(c: Connection) = Screen(c.name, build = {
     val items = mutableListOf(
-        MenuItem("Type", detail = c.kind.label),
-        MenuItem("Nom", "appui court : renommer", c.name, action = { sheet = SheetKind.Rename(c.id) }),
+        MenuItem(tr("Type"), detail = c.kind.label),
+        MenuItem(tr("Nom"), tr("appui court : renommer"), c.name, action = { sheet = SheetKind.Rename(c.id) }),
     )
     if (c.config.url.isNotEmpty()) {
-        items += MenuItem("Adresse", "appui court : modifier", shortURL(c.config.url), action = { sheet = SheetKind.Address(c.id) })
+        items += MenuItem(tr("Adresse"), tr("appui court : modifier"), shortURL(c.config.url), action = { sheet = SheetKind.Address(c.id) })
     }
-    items += MenuItem("Compte", detail = if (c.connected) c.config.account else "Se connecter ›",
+    items += MenuItem(tr("Compte"), detail = if (c.connected) c.config.account else tr("Se connecter ›"),
         action = { if (!c.connected) sheet = SheetKind.Login(c.id) })
     if (c.kind == SourceKind.audioStation) {
         val perso = c.config.library == "personal"
-        items += MenuItem("Bibliothèques affichées", "appui court : changer", if (perso) "Espace perso" else "Perso et partagé",
+        items += MenuItem(tr("Bibliothèques affichées"), tr("appui court : changer"), if (perso) tr("Espace perso") else tr("Perso et partagé"),
             action = { setPersonalOnly(c, !perso) })
-        items += MenuItem("Double authentification",
-            if (secrets[c.secretKey("did")] != null) "téléphone reconnu (jeton DSM)" else "code demandé à la connexion")
+        items += MenuItem(tr("Double authentification"),
+            if (secrets[c.secretKey("did")] != null) tr("téléphone reconnu (jeton DSM)") else tr("code demandé à la connexion"))
     }
-    items += MenuItem("Diagnostic", healthLine(c) ?: "réponse, identifiants, essai de lecture, erreurs", c.health.symbol,
+    items += MenuItem(tr("Diagnostic"), healthLine(c) ?: tr("réponse, identifiants, essai de lecture, erreurs"), c.health.symbol,
         chevron = true, action = { push(diagnosticScreen(c)) })
-    if (c.connected) items += MenuItem("Se déconnecter", "session et jeton oubliés sur ce téléphone", action = { logout(c) })
-    items += MenuItem("Monter dans l'accueil", action = { moveConnectionUp(c) })
-    items += MenuItem("Supprimer la connexion", "identifiants et cache effacés du téléphone", action = {
-        push(Screen("Supprimer ?", build = {
+    if (c.connected) items += MenuItem(tr("Se déconnecter"), tr("session et jeton oubliés sur ce téléphone"), action = { logout(c) })
+    items += MenuItem(tr("Monter dans l'accueil"), action = { moveConnectionUp(c) })
+    items += MenuItem(tr("Supprimer la connexion"), tr("identifiants et cache effacés du téléphone"), action = {
+        push(Screen(tr("Supprimer ?"), build = {
             listOf(
-                MenuItem("Annuler", action = { pop() }),
-                MenuItem("Supprimer « ${c.name} »", action = { removeConnection(c); popKeeping(); popKeeping() }),
+                MenuItem(tr("Annuler"), action = { pop() }),
+                MenuItem(tr("Supprimer « {0} »", c.name), action = { removeConnection(c); popKeeping(); popKeeping() }),
             )
         }))
     })
@@ -443,60 +446,60 @@ fun AppModel.connectionScreen(c: Connection) = Screen(c.name, build = {
 
 private fun cycle(q: StreamQuality): StreamQuality = q.nextValue()
 
-fun AppModel.qualityScreen() = Screen("Qualité", build = {
+fun AppModel.qualityScreen() = Screen(tr("Qualité"), build = {
     listOf(
-        MenuItem("Lecture en Wi-Fi", detail = settings.wifiQuality.label, action = {
+        MenuItem(tr("Lecture en Wi-Fi"), detail = settings.wifiQuality.label, action = {
             updateSettings { it.copy(wifiQuality = cycle(it.wifiQuality)) }; top.refresh() }),
-        MenuItem("Lecture en 4G / 5G", detail = settings.cellularQuality.label, action = {
+        MenuItem(tr("Lecture en 4G / 5G"), detail = settings.cellularQuality.label, action = {
             updateSettings { it.copy(cellularQuality = cycle(it.cellularQuality)) }; top.refresh() }),
-        MenuItem("Titres gardés sur le téléphone", "qualité des prochains téléchargements", settings.offlineQuality.label, action = {
+        MenuItem(tr("Titres gardés sur le téléphone"), tr("qualité des prochains téléchargements"), settings.offlineQuality.label, action = {
             updateSettings { it.copy(offlineQuality = cycle(it.offlineQuality)) }; top.refresh() }),
-        MenuItem("Télécharger en 4G / 5G", "sinon, en attente du Wi-Fi", if (settings.offlineCellular) "Oui" else "Non", action = {
+        MenuItem(tr("Télécharger en 4G / 5G"), tr("sinon, en attente du Wi-Fi"), if (settings.offlineCellular) tr("Oui") else tr("Non"), action = {
             updateSettings { it.copy(offlineCellular = !it.offlineCellular) }; top.refresh(); offline.resume() }),
     )
 })
 
-fun AppModel.lookScreen() = Screen("Apparence", build = {
+fun AppModel.lookScreen() = Screen(tr("Apparence"), build = {
     listOf(
-        MenuItem("Style d'écran", detail = settings.style.label, action = {
+        MenuItem(tr("Style d'écran"), detail = settings.style.label, action = {
             updateSettings { it.copy(style = if (it.style == ScreenStyle.classique) ScreenStyle.moderne else ScreenStyle.classique) }; top.refresh() }),
-        MenuItem("Écran", detail = settings.theme.label, action = {
+        MenuItem(tr("Écran"), detail = settings.theme.label, action = {
             updateSettings { it.copy(theme = it.theme.nextValue<ScreenTheme>()) }; top.refresh() }),
-        MenuItem("Couleur du corps", detail = Palette.bodies.getOrNull(settings.body)?.name, chevron = true, action = {
-            push(colorScreen("Corps", Palette.bodies.map { it.name }, Palette.bodies.map { hexColor(it.top) },
+        MenuItem(tr("Couleur du corps"), detail = Palette.bodies.getOrNull(settings.body)?.name, chevron = true, action = {
+            push(colorScreen(tr("Corps"), Palette.bodies.map { it.name }, Palette.bodies.map { hexColor(it.top) },
                 { settings.body }, { s, i -> s.copy(body = i) }))
         }),
-        MenuItem("Couleur de la molette", detail = Palette.wheels.getOrNull(settings.wheel)?.name, chevron = true, action = {
-            push(colorScreen("Molette", Palette.wheels.map { it.name }, Palette.wheels.map { hexColor(it.fill) },
+        MenuItem(tr("Couleur de la molette"), detail = Palette.wheels.getOrNull(settings.wheel)?.name, chevron = true, action = {
+            push(colorScreen(tr("Molette"), Palette.wheels.map { it.name }, Palette.wheels.map { hexColor(it.fill) },
                 { settings.wheel }, { s, i -> s.copy(wheel = i) }))
         }),
-        MenuItem("Couleur de sélection", "menu actif, barres de lecture", Palette.accents.getOrNull(settings.accent)?.name, chevron = true, action = {
-            push(colorScreen("Sélection", Palette.accents.map { it.name }, Palette.accents.map { hexColor(it.hex ?: "#3d86d8") },
+        MenuItem(tr("Couleur de sélection"), tr("menu actif, barres de lecture"), Palette.accents.getOrNull(settings.accent)?.name, chevron = true, action = {
+            push(colorScreen(tr("Sélection"), Palette.accents.map { it.name }, Palette.accents.map { hexColor(it.hex ?: "#3d86d8") },
                 { settings.accent }, { s, i -> s.copy(accent = i) }))
         }),
-        MenuItem("Taille du texte", "écran : listes, titres, En cours", settings.textSize.label, action = {
+        MenuItem(tr("Taille du texte"), tr("écran : listes, titres, En cours"), settings.textSize.label, action = {
             updateSettings { it.copy(textSize = it.textSize.next) }; top.refresh() }),
-        MenuItem("Carrousel", "albums et artistes : diapositive, 3D, fondu, grille", settings.carouselStyle.label, action = {
+        MenuItem(tr("Carrousel"), tr("albums et artistes : diapositive, 3D, fondu, grille"), settings.carouselStyle.label, action = {
             updateSettings { it.copy(carouselStyle = it.carouselStyle.next) }; top.refresh() }),
-        MenuItem("Mode immersif", "plein écran, sans barre d'état", if (settings.immersive) "Oui" else "Non", action = {
+        MenuItem(tr("Mode immersif"), tr("plein écran, sans barre d'état"), if (settings.immersive) tr("Oui") else tr("Non"), action = {
             updateSettings { it.copy(immersive = !it.immersive) }; top.refresh() }),
-        MenuItem("Sensibilité de la molette", "lente 12 crans/tour · normale 16 · rapide 24", settings.wheelSensitivity.label, action = {
+        MenuItem(tr("Sensibilité de la molette"), tr("lente 12 crans/tour · normale 16 · rapide 24"), settings.wheelSensitivity.label, action = {
             updateSettings { it.copy(wheelSensitivity = it.wheelSensitivity.next) }; top.refresh() }),
-        MenuItem("Vibrations", "intensité : crans de la molette, boutons", settings.hapticLevel.label, action = {
+        MenuItem(tr("Vibrations"), tr("intensité : crans de la molette, boutons"), settings.hapticLevel.label, action = {
             updateSettings { val l = it.hapticLevel.next; it.copy(hapticLevel = l, haptics = l != me.sadjo.classicpod.core.HapticLevel.non) }
             top.refresh()
             haptics.click()   // essai au nouveau niveau
         }),
-        MenuItem("Playlists", "ordre par défaut", chevron = true, action = { push(playlistPrefsScreen()) }),
+        MenuItem(tr("Playlists"), tr("ordre par défaut"), chevron = true, action = { push(playlistPrefsScreen()) }),
     )
 })
 
-fun AppModel.playlistPrefsScreen() = Screen("Playlists", build = {
+fun AppModel.playlistPrefsScreen() = Screen(tr("Playlists"), build = {
     listOf(
-        MenuItem("Ordre des playlists", "par défaut, à l'ouverture", settings.defaultOrder.label, action = {
+        MenuItem(tr("Ordre des playlists"), tr("par défaut, à l'ouverture"), settings.defaultOrder.label, action = {
             updateSettings { it.copy(defaultOrder = it.defaultOrder.toggled) }; top.refresh() }),
-        MenuItem("Ordres choisis par playlist", "appui court : tout revenir au défaut", "${settings.playlistOrders.size}", action = {
-            updateSettings { it.copy(playlistOrders = emptyMap()) }; top.refresh(); show("Toutes les playlists reprennent l'ordre par défaut") }),
+        MenuItem(tr("Ordres choisis par playlist"), tr("appui court : tout revenir au défaut"), "${settings.playlistOrders.size}", action = {
+            updateSettings { it.copy(playlistOrders = emptyMap()) }; top.refresh(); show(tr("Toutes les playlists reprennent l'ordre par défaut")) }),
     )
 })
 
@@ -511,7 +514,7 @@ fun AppModel.colorScreen(
             MenuItem(n, detail = if (i == saved) "✓" else null, swatch = colors[i], action = {
                 updateSettings { set(it, i) }
                 popKeeping()
-                show("$title : $n")
+                show(tr("{0} : {1}", title, n))
             })
         }
     })

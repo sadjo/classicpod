@@ -52,7 +52,7 @@ class SpotifyAuth(
         suspend fun exchange(code: String, verifier: String, clientID: String, http: OkHttpClient = Http.client): String {
             val j = tokenRequest(mapOf("grant_type" to "authorization_code", "code" to code, "redirect_uri" to REDIRECT_URI,
                                        "client_id" to clientID, "code_verifier" to verifier), http)
-            return j.str("refresh_token").ifEmpty { throw SourceError.Message("Spotify n'a pas renvoyé de jeton.") }
+            return j.str("refresh_token").ifEmpty { throw SourceError.Message(tr("Spotify n'a pas renvoyé de jeton.")) }
         }
 
         internal suspend fun tokenRequest(form: Map<String, String>, http: OkHttpClient): JsonObject {
@@ -62,7 +62,7 @@ class SpotifyAuth(
             val j = parseObject(res.text)
             if (res.code == 400 || res.code == 401) {
                 // invalid_grant : jeton révoqué ou expiré ; invalid_client : Client ID faux.
-                if (j.str("error") == "invalid_client") throw SourceError.Message("Client ID Spotify inconnu : vérifiez l'app sur developer.spotify.com.")
+                if (j.str("error") == "invalid_client") throw SourceError.Message(tr("Client ID Spotify inconnu : vérifiez l'app sur developer.spotify.com."))
                 throw SourceError.NeedsLogin
             }
             SourceError.http(res.code)?.let { throw it }
@@ -91,7 +91,9 @@ class SpotifyAuth(
 /** Journal des échanges avec Spotify (branché par l'app sur son journal). */
 object SpotifyLog { @Volatile var write: (String) -> Unit = {} }
 
-class SpotifyNoActiveDevice : Exception("Aucun appareil Spotify actif.")
+class SpotifyNoActiveDevice : Exception() {
+    override val message: String get() = tr("Aucun appareil Spotify actif.")
+}
 
 /** Client de l'API web de Spotify. */
 class SpotifyAPI(val auth: SpotifyAuth, private val http: OkHttpClient = Http.client) {
@@ -117,7 +119,7 @@ class SpotifyAPI(val auth: SpotifyAuth, private val http: OkHttpClient = Http.cl
         }
         val reason = j.obj("error")?.str("reason")
         if (code == 404 && reason == "NO_ACTIVE_DEVICE") throw SpotifyNoActiveDevice()
-        if (code == 403 && reason == "PREMIUM_REQUIRED") throw SourceError.Message("Spotify : la commande de l'app nécessite un compte Premium.")
+        if (code == 403 && reason == "PREMIUM_REQUIRED") throw SourceError.Message(tr("Spotify : la commande de l'app nécessite un compte Premium."))
         if (code == 401) throw SourceError.NeedsLogin
         if (code == 429) {
             // Quota de Spotify : une seule nouvelle tentative après le délai demandé (Retry-After, 5 s au plus).
@@ -131,13 +133,13 @@ class SpotifyAPI(val auth: SpotifyAuth, private val http: OkHttpClient = Http.cl
                 wait >= 120 -> "${(wait / 60).roundToInt()} min"
                 else -> "${wait.toInt()} s"
             }
-            throw SourceError.Message(if (wait > 5) "Spotify limite les requêtes de ClassicPod : réessayez dans $d."
-                                      else "Spotify : trop de requêtes, réessayez dans un instant.")
+            throw SourceError.Message(if (wait > 5) tr("Spotify limite les requêtes de ClassicPod : réessayez dans {0}.", d)
+                                      else tr("Spotify : trop de requêtes, réessayez dans un instant."))
         }
         if (code !in 200..299) {
             val msg = j.obj("error")?.str("message").orEmpty()
             if (code >= 500) throw SourceError.Server(code)
-            throw SourceError.Message("Spotify : " + msg.ifEmpty { "HTTP $code" })
+            throw SourceError.Message(tr("Spotify : {0}", msg.ifEmpty { "HTTP $code" }))
         }
         return j
     }
@@ -187,7 +189,13 @@ class SpotifySource(override val id: String, auth: SpotifyAuth) : MusicSource {
             val pick = imgs.firstOrNull { (it.int("width") ?: 640) <= 640 } ?: imgs.firstOrNull()
             return pick?.str("url")?.ifEmpty { null }
         }
-        const val EDITORIAL_MESSAGE = "Playlist créée par Spotify : son contenu n'est pas accessible aux apps tierces (règle de Spotify). Appui long : l'ouvrir dans l'app Spotify."
+        /** Message de quota de requêtes dépassé (textes de request(), dans la langue de l'interface). */
+        fun isQuotaMessage(text: String): Boolean {
+            if (text == tr("Spotify : trop de requêtes, réessayez dans un instant.")) return true
+            val start = tr("Spotify limite les requêtes de ClassicPod : réessayez dans {0}.", "\u0000").substringBefore('\u0000')
+            return start.isNotEmpty() && text.startsWith(start)
+        }
+        val EDITORIAL_MESSAGE: String get() = tr("Playlist créée par Spotify : son contenu n'est pas accessible aux apps tierces (règle de Spotify). Appui long : l'ouvrir dans l'app Spotify.")
     }
 
     fun artist(a: JsonObject): ArtistItem {
@@ -266,8 +274,8 @@ class SpotifySource(override val id: String, auth: SpotifyAuth) : MusicSource {
             val count = p.obj("tracks")?.int("total") ?: p.obj("items")?.int("total")
             // Playlists créées par Spotify (éditoriales, Daily Mix…) : leur contenu est refusé aux apps tierces.
             val editorial = p.obj("owner")?.str("id") == "spotify"
-            PlaylistItem(ItemID(id, p.str("id")), name, count, if (editorial) "ÉDITO" else "SPOTIFY", false,
-                if (editorial) EDITORIAL_MESSAGE else "Playlist Spotify : à modifier dans l'app Spotify",
+            PlaylistItem(ItemID(id, p.str("id")), name, count, if (editorial) tr("ÉDITO") else "SPOTIFY", false,
+                if (editorial) EDITORIAL_MESSAGE else tr("Playlist Spotify : à modifier dans l'app Spotify"),
                 CoverRef(id, CoverRef.Kind.playlist, p.str("id"), name, image(p["images"])))
         }
 
@@ -277,7 +285,7 @@ class SpotifySource(override val id: String, auth: SpotifyAuth) : MusicSource {
             if (e.text.contains("HTTP 404") || e.text.contains("Forbidden")) playlistTracks(playlist, "tracks") else throw e
         }
     } catch (e: SourceError.Message) {
-        if (playlist.badge == "ÉDITO" && (e.text.contains("Forbidden") || e.text.contains("HTTP 40"))) throw SourceError.Message(EDITORIAL_MESSAGE)
+        if (playlist.badge == tr("ÉDITO") && (e.text.contains("Forbidden") || e.text.contains("HTTP 40"))) throw SourceError.Message(EDITORIAL_MESSAGE)
         throw e
     }
 

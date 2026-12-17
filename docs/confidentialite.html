@@ -1,43 +1,48 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClassicPod — confidentialité</title>
+<title>ClassicPod — privacy</title>
+<meta name="description" content="ClassicPod privacy policy: no data collected, on iPhone or Android. No server, no account, no analytics, no ads.">
+<link rel="alternate" hreflang="en" href="https://sadjo.github.io/classicpod/confidentialite.html">
+<link rel="alternate" hreflang="fr" href="https://sadjo.github.io/classicpod/fr/confidentialite.html">
+<link rel="alternate" hreflang="x-default" href="https://sadjo.github.io/classicpod/confidentialite.html">
 <link rel="stylesheet" href="style.css">
 <script src="theme.js"></script>
 </head>
 <body>
 <header>
   <a class="logo" href="./"><span class="wheel"></span>ClassicPod</a>
-  <nav><a href="./">Accueil</a><a href="documentation.html">Mode d'emploi</a><a href="feuille-de-route.html">Feuille de route</a><a href="assistance.html">Assistance</a><a href="confidentialite.html">Confidentialité</a><a href="https://github.com/sadjo/classicpod">GitHub</a></nav>
+  <nav><a href="./">Home</a><a href="documentation.html">User guide</a><a href="feuille-de-route.html">Roadmap</a><a href="assistance.html">Support</a><a href="confidentialite.html">Privacy</a><a href="https://github.com/sadjo/classicpod">GitHub</a></nav>
+  <a class="lang" href="fr/confidentialite.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('cp-lang','fr')}catch(e){}">Français</a>
 </header>
 <main class="doc">
-  <h2>Politique de confidentialité</h2>
-  <p>ClassicPod ne collecte aucune donnée, sur iPhone comme sur Android. L'app n'a ni serveur, ni compte, ni statistiques
-    d'usage, ni publicité, ni rapport de plantage.</p>
-  <h3>Ce qui reste sur votre téléphone</h3>
+  <h2>Privacy policy</h2>
+  <p>ClassicPod collects no data, on iPhone or on Android. The app has no server, no account, no usage analytics,
+    no ads and no crash reports.</p>
+  <h3>What stays on your phone</h3>
   <ul>
-    <li>Les connexions que vous ajoutez (nom, adresse, identifiant) et vos réglages, dans l'app.</li>
-    <li>Les secrets (sessions, jetons, mot de passe Subsonic) : dans le trousseau d'iOS sur iPhone ; sur Android, chiffrés
-      par une clé du coffre de clés d'Android, qui ne quitte pas le téléphone, et exclus des sauvegardes.</li>
-    <li>Les listes et pochettes déjà vues, en cache, pour un affichage rapide ; la dernière lecture ; les titres que vous
-      gardez pour l'écoute hors ligne.</li>
+    <li>The connections you add (name, address, username) and your settings, inside the app.</li>
+    <li>Secrets (sessions, tokens, Subsonic password): in the iOS Keychain on iPhone; on Android, encrypted with a key
+      from the Android Keystore, which never leaves the phone, and left out of backups.</li>
+    <li>Lists and artwork you've already seen, cached for quick display; your last playback; the songs you keep
+      for offline listening.</li>
   </ul>
-  <h3>Avec qui l'app communique</h3>
+  <h3>Who the app talks to</h3>
   <ul>
-    <li>Uniquement les services que vous ajoutez (votre NAS Synology, vos serveurs Subsonic ou Jellyfin, Spotify),
-      directement depuis le téléphone, pour afficher votre musique et la lire.</li>
-    <li>Spotify : connexion par la page officielle de Spotify ; l'app reçoit un jeton limité aux droits affichés
-      (bibliothèque, commande de la lecture), révocable à tout moment dans votre compte Spotify.</li>
-    <li>Assistance : seulement si vous écrivez (Réglages → Aide). L'e-mail ou le ticket contient ce que vous y mettez et,
-      pour un bug, un diagnostic que vous relisez avant l'envoi (versions, modèle du téléphone, types de connexions,
-      dernières erreurs sans adresse ni identifiant).</li>
+    <li>Only the services you add (your Synology NAS, your Subsonic or Jellyfin servers, Spotify), directly from your
+      phone, to show your music and play it.</li>
+    <li>Spotify: you sign in on Spotify's official page; the app gets a token limited to the permissions shown
+      (library, playback control), which you can revoke at any time in your Spotify account.</li>
+    <li>Support: only if you write to us (Settings → Help). The email or issue contains what you put in it and,
+      for a bug, a diagnostic report you read before sending (versions, phone model, types of connections, recent
+      errors with no address or username).</li>
   </ul>
-  <h3>Supprimer vos données</h3>
-  <p>Réglages → Connexions → une connexion → « Supprimer la connexion » efface ses identifiants et son cache.
-    « Sur le téléphone » → « Tout retirer » efface les titres gardés. Supprimer l'app efface tout.</p>
-  <p>Contact : par une « issue » sur <a href="https://github.com/sadjo/classicpod/issues">GitHub</a>.</p>
+  <h3>Deleting your data</h3>
+  <p>Settings → Connections → a connection → “Delete connection” erases its credentials and its cache.
+    “On this phone” → “Remove all” erases the songs you've kept. Deleting the app erases everything.</p>
+  <p>Contact: open an issue on <a href="https://github.com/sadjo/classicpod/issues">GitHub</a>.</p>
 </main>
-<footer>© 2026 sadjo — tous droits réservés.</footer>
+<footer>© 2026 sadjo — all rights reserved.</footer>
 </body>
 </html>

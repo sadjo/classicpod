@@ -124,7 +124,7 @@ struct RootView: View {
                 default: LoginSheet(connectionID: id)
                 }
             case .deezerLogin(let id):
-                Text("Deezer n'est pas disponible dans cette édition.\(id ?? "")").padding()
+                Text(tr("Deezer n'est pas disponible dans cette édition.") + (id ?? "")).padding()
             case .spotifyLogin(let id): SpotifyLoginSheet(connectionID: id)
             case .address(let id): AddressSheet(connectionID: id)
             case .search(let id): SearchSheet(connectionID: id)
@@ -265,7 +265,7 @@ struct MenuListView: View {
                 } else if let err = screen.error, screen.items.isEmpty {
                     VStack(spacing: 6) {
                         Text(err).foregroundStyle(theme.ink).multilineTextAlignment(.center)
-                        Text("appui central : réessayer").font(.caption).foregroundStyle(theme.muted)
+                        Text(tr("appui central : réessayer")).font(.caption).foregroundStyle(theme.muted)
                     }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     let first = windowStart(visible: visible)
@@ -404,7 +404,7 @@ struct MenuRow: View {
                                     Text("E").font(.system(size: 10 * theme.scale, weight: .bold)).foregroundStyle(selected ? rowFill : theme.listTop)
                                         .frame(width: 15 * theme.scale, height: 15 * theme.scale)
                                         .background(muted, in: RoundedRectangle(cornerRadius: 2.5 * theme.scale))
-                                        .accessibilityLabel("Explicite")
+                                        .accessibilityLabel(tr("Explicite"))
                                 case .favorite: Image(systemName: "star.fill").font(.system(size: 11 * theme.scale)).foregroundStyle(selected ? ink : Color(hex: "F5B82E"))
                                 case .phone: Image(systemName: "iphone").font(.system(size: 12 * theme.scale)).foregroundStyle(muted)
                                 case .pending: Image(systemName: "arrow.down.circle").font(.system(size: 11 * theme.scale)).foregroundStyle(muted)
@@ -655,8 +655,8 @@ struct NowPlayingView: View {
                 }
             } else {
                 VStack(spacing: 4) {
-                    Text("Rien en lecture").font(.headline)
-                    Text("Choisissez un morceau").font(.subheadline).foregroundStyle(theme.muted)
+                    Text(tr("Rien en lecture")).font(.headline)
+                    Text(tr("Choisissez un morceau")).font(.subheadline).foregroundStyle(theme.muted)
                 }
                 .foregroundStyle(theme.ink).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -692,7 +692,7 @@ struct NowPlayingView: View {
                     VStack(spacing: 3) {
                         Text(e).font(.system(size: 12 * theme.scale, weight: .semibold)).foregroundStyle(.red)
                             .lineLimit(5).minimumScaleFactor(0.8).multilineTextAlignment(.center)
-                        Text(p.pendingSkip ? "appui central : réessayer · titre suivant dans \(p.skipDelay) s" : "appui central : réessayer")
+                        Text(p.pendingSkip ? tr("appui central : réessayer · titre suivant dans {0} s", p.skipDelay) : tr("appui central : réessayer"))
                             .font(.system(size: 10 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .padding(.horizontal, 10).padding(.vertical, 7)
@@ -730,7 +730,7 @@ struct NowPlayingView: View {
             } label: {
                 HStack(spacing: 8) {
                     SpotifyLogo(dark: !theme.screenBackground.isLight, height: 20 * min(theme.scale, 1.15))
-                    Text(installed ? "Écouter sur Spotify ›" : "Obtenir Spotify gratuitement ›")
+                    Text(installed ? tr("Écouter sur Spotify ›") : tr("Obtenir Spotify gratuitement ›"))
                         .font(.system(size: 12 * theme.scale, weight: .semibold)).foregroundStyle(theme.muted).lineLimit(1)
                 }
             }
@@ -744,13 +744,13 @@ struct NowPlayingView: View {
     @ViewBuilder private func info(_ song: Track, _ p: Player, leading: Bool = false, title: Bool = true,
                                    sourceOnOwnLine: Bool = false, titleLines: Int = 1) -> some View {
             let conn = model.connection(song.id.source)
-            let device = p.remote != nil ? p.remoteDevice.map { "sur " + $0 } : nil
+            let device = p.remote != nil ? p.remoteDevice.map { tr("sur {0}", $0) } : nil
             // Étape en cours (ouverture de Spotify…) : à la place de la position, en gris, sans alerte.
             let position = Group {
                 if let n = p.notice, p.errorMessage == nil {
                     HStack(spacing: 6) { ProgressView().controlSize(.mini).tint(theme.muted); Text(n) }
                 } else {
-                    Text("\(p.index + 1) sur \(p.queue.count)")
+                    Text(tr("{0} sur {1}", p.index + 1, p.queue.count))
                 }
             }.font(.system(size: 12 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1)
             VStack(alignment: leading ? .leading : .center, spacing: 2) {
@@ -831,9 +831,9 @@ struct NowPlayingView: View {
             // Aléatoire et répétition : sélectionnés par l'appui central, réglés en tournant la molette.
             HStack(spacing: 8) {
                 // Toucher une pastille : la sélectionne et change sa valeur.
-                modeChip("shuffle", "Aléatoire", p.shuffle ? "Oui" : "Non", on: p.shuffle, focused: p.wheelMode == .shuffle)
+                modeChip("shuffle", tr("Aléatoire"), p.shuffle ? tr("Oui") : tr("Non"), on: p.shuffle, focused: p.wheelMode == .shuffle)
                     .onTapGesture { Haptics.click(); p.wheelMode = .shuffle; p.setShuffle(!p.shuffle) }
-                modeChip(p.repeatMode == .one ? "repeat.1" : "repeat", "Répétition", p.repeatMode.label,
+                modeChip(p.repeatMode == .one ? "repeat.1" : "repeat", tr("Répétition"), p.repeatMode.label,
                          on: p.repeatMode != .off, focused: p.wheelMode == .repeatMode)
                     .onTapGesture {
                         Haptics.click(); p.wheelMode = .repeatMode

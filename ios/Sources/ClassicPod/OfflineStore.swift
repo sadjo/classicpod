@@ -153,7 +153,7 @@ final class OfflineStore {
                 limited += 1
                 let minutes = 1 << (limited - 1)
                 log.notice("\(t.displayTitle, privacy: .public) : trop de demandes, pause \(minutes) min")
-                pausedReason = "le service limite les téléchargements : reprise dans \(minutes) min"
+                pausedReason = tr("le service limite les téléchargements : reprise dans {0} min", minutes)
                 wait = .seconds(60 * minutes)
             } catch where !resolved.contains(t.id.key) {
                 // Peut-être renuméroté par le serveur (fichiers déplacés) : recherche par le contenu, puis nouvel essai.

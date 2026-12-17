@@ -1,3 +1,5 @@
+<p align="right"><a href="README.en.md">🇬🇧 English</a></p>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/banniere-sombre.svg">
   <img src="docs/img/banniere-clair.svg" width="100%" alt="ClassicPod — votre musique, à la molette : un iPhone avec l'interface à molette de ClassicPod">
@@ -14,9 +16,9 @@
 </p>
 
 <p align="center">
-  <a href="https://sadjo.github.io/classicpod/">Site</a> ·
-  <a href="https://sadjo.github.io/classicpod/documentation.html">Mode d'emploi</a> ·
-  <a href="https://sadjo.github.io/classicpod/assistance.html">Assistance</a> ·
+  <a href="https://sadjo.github.io/classicpod/fr/">Site</a> ·
+  <a href="https://sadjo.github.io/classicpod/fr/documentation.html">Mode d'emploi</a> ·
+  <a href="https://sadjo.github.io/classicpod/fr/assistance.html">Assistance</a> ·
   <a href="ROADMAP.md">Feuille de route</a> ·
   <a href="CHANGELOG.md">Notes de version</a> ·
   <a href="https://github.com/sadjo/classicpod/issues/new/choose">Signaler un bug ou une idée</a>
@@ -59,24 +61,24 @@ Plusieurs connexions, même du même type, et l'ordre de votre choix dans le men
 2. **Ajoutez une connexion** : choisissez le service, puis l'adresse et le compte.
 3. Tournez, appuyez, écoutez.
 
-Le [mode d'emploi](https://sadjo.github.io/classicpod/documentation.html) détaille chaque service et chaque réglage.
+Le [mode d'emploi](https://sadjo.github.io/classicpod/fr/documentation.html) détaille chaque service et chaque réglage.
 
 ## Vos données restent chez vous
 
 ClassicPod parle directement à vos serveurs, depuis le téléphone. Les mots de passe et jetons sont gardés dans
 le trousseau d'iOS, ou chiffrés par le coffre de clés d'Android ; rien ne transite par un serveur de l'éditeur.
-Voir la [politique de confidentialité](https://sadjo.github.io/classicpod/confidentialite.html).
+Voir la [politique de confidentialité](https://sadjo.github.io/classicpod/fr/confidentialite.html).
 
 ## Besoin d'aide ?
 
 - Dans l'app : **Réglages → Aide**, avec l'envoi d'un signalement accompagné d'un diagnostic (sans identifiant).
-- La page [Assistance](https://sadjo.github.io/classicpod/assistance.html).
+- La page [Assistance](https://sadjo.github.io/classicpod/fr/assistance.html).
 - Les [tickets](https://github.com/sadjo/classicpod/issues/new/choose) : « Signaler un bug » ou « Proposer une évolution ».
 
 ## Bientôt
 
 La publication sur **Google Play**, Spotify, Apple Music, plus de personnalisation, des widgets et l'import de votre propre
-musique : voir la **[feuille de route](ROADMAP.md)** et celle du [site](https://sadjo.github.io/classicpod/feuille-de-route.html).
+musique : voir la **[feuille de route](ROADMAP.md)** et celle du [site](https://sadjo.github.io/classicpod/fr/feuille-de-route.html).
 
 ## Pour les curieux et les développeurs
 

@@ -134,7 +134,7 @@ final class AppModel {
         player.streamURL = { [weak self] t in
             // Titre gardé sur l'iPhone : fichier local, sans réseau.
             if let f = self?.offline.file(for: t) { return .file(f) }
-            guard let self, let c = self.connection(t.id.source) else { throw SourceError.message("Connexion supprimée") }
+            guard let self, let c = self.connection(t.id.source) else { throw SourceError.message(tr("Connexion supprimée")) }
             let q = self.player.onCellular ? self.settings.cellularQuality : self.settings.wifiQuality
             do { return try await c.source.stream(t, quality: q) }
             catch SourceError.needsLogin { self.sessionLost(c); throw SourceError.needsLogin }
@@ -153,9 +153,9 @@ final class AppModel {
         player.remoteFor = { [weak self] t in self?.connection(t.id.source)?.source as? SpotifySource }
         player.sourceName = { [weak self] t in self?.connection(t.id.source)?.name ?? "" }
         player.errorNote = { [weak self] m in self?.show(m) }
-        network.onReconnect = { [weak self] in self?.show("Réseau rétabli"); self?.checkAll(); self?.offline.resume() }
+        network.onReconnect = { [weak self] in self?.show(tr("Réseau rétabli")); self?.checkAll(); self?.offline.resume() }
         offline.fetch = { [weak self] t in
-            guard let self, let c = self.connection(t.id.source) else { throw SourceError.message("Connexion supprimée") }
+            guard let self, let c = self.connection(t.id.source) else { throw SourceError.message(tr("Connexion supprimée")) }
             if c.kind == .spotify { throw SourceError.unsupported }
             do { return try await c.source.stream(t, quality: self.settings.offlineQuality) }
             catch SourceError.needsLogin { self.sessionLost(c); throw SourceError.needsLogin }
@@ -168,8 +168,8 @@ final class AppModel {
         }
         offline.blocker = { [weak self] in
             guard let self else { return nil }
-            if !self.network.online { return "en attente du réseau" }
-            if self.player.onCellular && !self.settings.offlineCellular { return "en attente du Wi-Fi (4G / 5G non autorisée)" }
+            if !self.network.online { return tr("en attente du réseau") }
+            if self.player.onCellular && !self.settings.offlineCellular { return tr("en attente du Wi-Fi (4G / 5G non autorisée)") }
             return nil
         }
         offline.onChange = { [weak self] in self?.refreshAll() }
@@ -270,7 +270,7 @@ final class AppModel {
             return
         } catch SourceError.needsLogin {
             if let c = connection(s.sourceID) { sessionLost(c) }
-            s.error = "Connexion requise"
+            s.error = tr("Connexion requise")
         } catch {
             if let c = connection(s.sourceID) { noteFailure(c, s.title, error) }
             s.error = error.localizedDescription
@@ -303,7 +303,7 @@ final class AppModel {
             return
         }
         if s.error != nil, s.items.isEmpty {
-            if s.error == "Connexion requise", let c = connection(s.sourceID) { requireLogin(c) { [weak self] in self?.reload(s) } }
+            if s.error == tr("Connexion requise"), let c = connection(s.sourceID) { requireLogin(c) { [weak self] in self?.reload(s) } }
             else { reload(s) }
             return
         }

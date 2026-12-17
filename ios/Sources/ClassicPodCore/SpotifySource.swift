@@ -51,7 +51,7 @@ public actor SpotifyAuth {
     public static func exchange(code: String, verifier: String, clientID: String, session: URLSession = .shared) async throws -> String {
         let j = try await tokenRequest(["grant_type": "authorization_code", "code": code, "redirect_uri": redirectURI,
                                         "client_id": clientID, "code_verifier": verifier], session).d
-        guard let r = j["refresh_token"] as? String else { throw SourceError.message("Spotify n'a pas renvoyé de jeton.") }
+        guard let r = j["refresh_token"] as? String else { throw SourceError.message(tr("Spotify n'a pas renvoyé de jeton.")) }
         return r
     }
 
@@ -68,7 +68,7 @@ public actor SpotifyAuth {
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 400 || code == 401 {
             // invalid_grant : jeton révoqué ou expiré ; invalid_client : Client ID faux.
-            if str(j["error"]) == "invalid_client" { throw SourceError.message("Client ID Spotify inconnu : vérifiez l'app sur developer.spotify.com.") }
+            if str(j["error"]) == "invalid_client" { throw SourceError.message(tr("Client ID Spotify inconnu : vérifiez l'app sur developer.spotify.com.")) }
             throw SourceError.needsLogin
         }
         if let e = SourceError.http(code) { throw e }
@@ -112,7 +112,7 @@ public final class SpotifyAPI: @unchecked Sendable {
         }
         if code == 404, let e = j["error"] as? [String: Any], str(e["reason"]) == "NO_ACTIVE_DEVICE" { throw SpotifyError.noActiveDevice }
         if code == 403, let e = j["error"] as? [String: Any], str(e["reason"]) == "PREMIUM_REQUIRED" {
-            throw SourceError.message("Spotify : la commande de l'app nécessite un compte Premium.")
+            throw SourceError.message(tr("Spotify : la commande de l'app nécessite un compte Premium."))
         }
         if code == 401 { throw SourceError.needsLogin }
         if code == 429 {
@@ -123,13 +123,13 @@ public final class SpotifyAPI: @unchecked Sendable {
                 return try await request(path, query, method: method, body: body, retried: true)
             }
             let delay = wait >= 5400 ? "\(Int((wait / 3600).rounded())) h" : wait >= 120 ? "\(Int((wait / 60).rounded())) min" : "\(Int(wait)) s"
-            throw SourceError.message(wait > 5 ? "Spotify limite les requêtes de ClassicPod : réessayez dans \(delay)."
-                                               : "Spotify : trop de requêtes, réessayez dans un instant.")
+            throw SourceError.message(wait > 5 ? tr("Spotify limite les requêtes de ClassicPod : réessayez dans {0}.", delay)
+                                               : tr("Spotify : trop de requêtes, réessayez dans un instant."))
         }
         if !(200..<300).contains(code) {
             let msg = str((j["error"] as? [String: Any])?["message"])
             if code >= 500 { throw SourceError.server(code) }
-            throw SourceError.message("Spotify : " + (msg.isEmpty ? "HTTP \(code)" : msg))
+            throw SourceError.message(tr("Spotify : {0}", msg.isEmpty ? "HTTP \(code)" : msg))
         }
         return JSON(j)
     }
@@ -166,6 +166,13 @@ public enum SpotifyLog {
 /// Connexion Spotify : artistes suivis, albums enregistrés, titres likés, playlists, recherche.
 /// Lecture : StreamSource.remote (l'app Spotify joue, ClassicPod la pilote).
 public final class SpotifySource: MusicSource, @unchecked Sendable {
+    /// Message « quota de Spotify dépassé » (dans la langue de l'interface) : la dernière version gardée sert alors.
+    public static func isQuotaMessage(_ text: String) -> Bool {
+        if text == tr("Spotify : trop de requêtes, réessayez dans un instant.") { return true }
+        let start = tr("Spotify limite les requêtes de ClassicPod : réessayez dans {0}.", "\u{0}").components(separatedBy: "\u{0}")[0]
+        return !start.isEmpty && text.hasPrefix(start)
+    }
+
     public let id: String
     public let kind = SourceKind.spotify
     public let api: SpotifyAPI
@@ -265,14 +272,14 @@ public final class SpotifySource: MusicSource, @unchecked Sendable {
             let count = int((p["tracks"] as? [String: Any])?["total"]) ?? int((p["items"] as? [String: Any])?["total"])
             // Playlists créées par Spotify (éditoriales, Daily Mix…) : leur contenu est refusé aux apps tierces.
             let editorial = str((p["owner"] as? [String: Any])?["id"]) == "spotify"
-            return PlaylistItem(id: ItemID(source: id, raw: str(p["id"])), name: name, count: count, badge: editorial ? "ÉDITO" : "SPOTIFY",
+            return PlaylistItem(id: ItemID(source: id, raw: str(p["id"])), name: name, count: count, badge: editorial ? tr("ÉDITO") : "SPOTIFY",
                                 canDelete: false,
-                                lockedReason: editorial ? Self.editorialMessage : "Playlist Spotify : à modifier dans l'app Spotify",
+                                lockedReason: editorial ? Self.editorialMessage : tr("Playlist Spotify : à modifier dans l'app Spotify"),
                                 cover: CoverRef(source: id, kind: .playlist, id: str(p["id"]), label: name, url: Self.image(p["images"])))
         }
     }
 
-    public static let editorialMessage = "Playlist créée par Spotify : son contenu n'est pas accessible aux apps tierces (règle de Spotify). Appui long : l'ouvrir dans l'app Spotify."
+    public static var editorialMessage: String { tr("Playlist créée par Spotify : son contenu n'est pas accessible aux apps tierces (règle de Spotify). Appui long : l'ouvrir dans l'app Spotify.") }
 
     public func tracks(playlist p: PlaylistItem) async throws -> [Track] {
         do {
@@ -281,7 +288,7 @@ public final class SpotifySource: MusicSource, @unchecked Sendable {
             catch SourceError.message(let m) where m.contains("HTTP 404") || m.contains("Forbidden") {
                 return try await playlistTracks(p, endpoint: "tracks")
             }
-        } catch SourceError.message(let m) where p.badge == "ÉDITO" && (m.contains("Forbidden") || m.contains("HTTP 40")) {
+        } catch SourceError.message(let m) where p.badge == tr("ÉDITO") && (m.contains("Forbidden") || m.contains("HTTP 40")) {
             throw SourceError.message(Self.editorialMessage)
         }
     }

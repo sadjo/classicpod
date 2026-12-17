@@ -50,6 +50,7 @@ import me.sadjo.classicpod.core.AudioStationClient
 import me.sadjo.classicpod.core.AudioStationError
 import me.sadjo.classicpod.core.SourceKind
 import me.sadjo.classicpod.core.SpotifyAuth
+import me.sadjo.classicpod.core.tr
 
 // Feuilles de saisie : connexion, ajout d'une connexion, adresse, nom, recherche, Spotify (port de Sheets.swift et
 // SpotifyLogin.swift). Le mot de passe DSM n'est jamais conservé (seuls la session et le jeton d'appareil le sont).
@@ -79,7 +80,7 @@ fun Sheets(model: AppModel) {
 }
 
 @Composable
-private fun Header(title: String, cancel: String = "Annuler", onCancel: () -> Unit) {
+private fun Header(title: String, cancel: String = tr("Annuler"), onCancel: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         TextButton(onClick = onCancel) { Text(cancel) }
@@ -99,25 +100,25 @@ private fun Busy(busy: Boolean) { if (busy) Box(Modifier.fillMaxWidth(), content
 @Composable
 private fun AccountFields(kind: SourceKind, account: String, onAccount: (String) -> Unit, password: String, onPassword: (String) -> Unit,
                           needsOTP: Boolean, otp: String, onOtp: (String) -> Unit, remember: Boolean, onRemember: (Boolean) -> Unit) {
-    OutlinedTextField(account, onAccount, Modifier.fillMaxWidth(), label = { Text(if (kind == SourceKind.audioStation) "Identifiant DSM" else "Identifiant") },
+    OutlinedTextField(account, onAccount, Modifier.fillMaxWidth(), label = { Text(if (kind == SourceKind.audioStation) tr("Identifiant DSM") else tr("Identifiant")) },
         singleLine = true, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next))
-    OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text("Mot de passe") }, singleLine = true,
+    OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text(tr("Mot de passe")) }, singleLine = true,
         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
     Note(when (kind) {
-        SourceKind.audioStation -> "Compte DSM ayant accès à Audio Station."
-        SourceKind.subsonic -> "Compte du serveur (Navidrome, Airsonic, Gonic…). Le mot de passe, gardé chiffré sur le téléphone, ne circule jamais en clair : un jeton salé est envoyé."
-        SourceKind.jellyfin -> "Compte Jellyfin ou Emby. Le mot de passe n'est pas conservé : seul le jeton d'accès est gardé, chiffré."
+        SourceKind.audioStation -> tr("Compte DSM ayant accès à Audio Station.")
+        SourceKind.subsonic -> tr("Compte du serveur (Navidrome, Airsonic, Gonic…). Le mot de passe, gardé chiffré sur le téléphone, ne circule jamais en clair : un jeton salé est envoyé.")
+        SourceKind.jellyfin -> tr("Compte Jellyfin ou Emby. Le mot de passe n'est pas conservé : seul le jeton d'accès est gardé, chiffré.")
         else -> ""
     })
     if (needsOTP) {
-        Text("Code de vérification", fontWeight = FontWeight.SemiBold)
-        OutlinedTextField(otp, { onOtp(it.filter(Char::isDigit).take(8)) }, Modifier.fillMaxWidth(), label = { Text("Code à 6 chiffres") },
+        Text(tr("Code de vérification"), fontWeight = FontWeight.SemiBold)
+        OutlinedTextField(otp, { onOtp(it.filter(Char::isDigit).take(8)) }, Modifier.fillMaxWidth(), label = { Text(tr("Code à 6 chiffres")) },
             singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Se souvenir de ce téléphone", Modifier.weight(1f))
+            Text(tr("Se souvenir de ce téléphone"), Modifier.weight(1f))
             Switch(remember, onRemember)
         }
-        Note("« Se souvenir » : DSM délivre un jeton d'appareil, le code ne sera plus demandé sur ce téléphone.")
+        Note(tr("« Se souvenir » : DSM délivre un jeton d'appareil, le code ne sera plus demandé sur ce téléphone."))
     }
 }
 
@@ -134,7 +135,7 @@ private fun LoginSheet(model: AppModel, id: String) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     Header(c.name) { model.afterLogin = null; model.sheet = null }
-    Note("Serveur : " + shortURL(c.config.url))
+    Note(tr("Serveur : {0}", shortURL(c.config.url)))
     AccountFields(c.kind, account, { account = it }, password, { password = it }, needsOTP, otp, { otp = it }, rememberDevice, { rememberDevice = it })
     ErrorText(message)
     Busy(busy)
@@ -149,7 +150,7 @@ private fun LoginSheet(model: AppModel, id: String) {
             busy = false
         }
     }, enabled = !busy && account.isNotBlank() && password.isNotEmpty() && (!needsOTP || otp.length >= 6), modifier = Modifier.fillMaxWidth()) {
-        Text(if (needsOTP) "Valider" else "Se connecter")
+        Text(if (needsOTP) tr("Valider") else tr("Se connecter"))
     }
 }
 
@@ -173,8 +174,8 @@ private fun AddConnectionSheet(model: AppModel) {
 
     val k = kind
     if (k == null) {
-        Header("Ajouter une connexion") { model.sheet = null }
-        Text("Type de connexion", fontWeight = FontWeight.SemiBold)
+        Header(tr("Ajouter une connexion")) { model.sheet = null }
+        Text(tr("Type de connexion"), fontWeight = FontWeight.SemiBold)
         for (t in available) {
             Row(Modifier.fillMaxWidth().clickable {
                 if (t == SourceKind.spotify) { model.sheet = SheetKind.SpotifyLogin(null); return@clickable }
@@ -188,22 +189,22 @@ private fun AddConnectionSheet(model: AppModel) {
             }
             HorizontalDivider()
         }
-        Note("Plusieurs connexions du même type sont possibles (ex. deux NAS).")
+        Note(tr("Plusieurs connexions du même type sont possibles (ex. deux NAS)."))
         return
     }
-    Header(k.label, cancel = "Types") { kind = null; needsOTP = false; message = null }
-    OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Nom affiché") }, singleLine = true)
+    Header(k.label, cancel = tr("Types")) { kind = null; needsOTP = false; message = null }
+    OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(tr("Nom affiché")) }, singleLine = true)
     OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth(), singleLine = true,
-        label = { Text("Adresse") },
+        label = { Text(tr("Adresse")) },
         placeholder = { Text(when (k) { SourceKind.audioStation -> "https://audio.exemple.fr"; SourceKind.jellyfin -> "https://jellyfin.exemple.fr"; else -> "https://musique.exemple.fr" }) },
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next))
-    Note("https:// est ajouté si besoin ; http:// seulement sur le réseau local (ex. http://192.168.0.10:5000).")
+    Note(tr("https:// est ajouté si besoin ; http:// seulement sur le réseau local (ex. http://192.168.0.10:5000)."))
     AccountFields(k, account, { account = it }, password, { password = it }, needsOTP, otp, { otp = it }, rememberDevice, { rememberDevice = it })
     ErrorText(message)
     Busy(busy)
     Button(onClick = {
         val url = AudioStationClient.normalize(address)
-        if (url == null) { message = "Adresse invalide (http:// n'est accepté que pour une adresse locale)."; return@Button }
+        if (url == null) { message = tr("Adresse invalide (http:// n'est accepté que pour une adresse locale)."); return@Button }
         busy = true; message = null
         scope.launch {
             try {
@@ -214,7 +215,7 @@ private fun AddConnectionSheet(model: AppModel) {
             busy = false
         }
     }, enabled = !busy && name.isNotBlank() && address.isNotBlank() && account.isNotBlank() && password.isNotEmpty() && (!needsOTP || otp.length >= 6),
-        modifier = Modifier.fillMaxWidth()) { Text(if (needsOTP) "Valider" else "Tester et enregistrer") }
+        modifier = Modifier.fillMaxWidth()) { Text(if (needsOTP) tr("Valider") else tr("Tester et enregistrer")) }
 }
 
 /** Modification de l'adresse d'une connexion : normalisation, vérification, puis reconnexion si elle change. */
@@ -225,21 +226,21 @@ private fun AddressSheet(model: AppModel, id: String) {
     var text by remember { mutableStateOf(c.config.url) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    Header("Adresse") { model.sheet = null }
+    Header(tr("Adresse")) { model.sheet = null }
     OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("https://audio.exemple.fr") },
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri))
-    Note("https:// est ajouté si besoin ; http:// seulement sur le réseau local. Si l'adresse change, reconnexion demandée.")
+    Note(tr("https:// est ajouté si besoin ; http:// seulement sur le réseau local. Si l'adresse change, reconnexion demandée."))
     ErrorText(message)
     Busy(busy)
     Button(onClick = {
         val url = AudioStationClient.normalize(text)
-        if (url == null) { message = "Adresse invalide (http:// n'est accepté que pour une adresse locale)."; return@Button }
+        if (url == null) { message = tr("Adresse invalide (http:// n'est accepté que pour une adresse locale)."); return@Button }
         busy = true; message = null
         scope.launch {
-            try { model.setAddress(c, url) } catch (e: Exception) { message = "Adresse injoignable : ${e.message ?: e}" }
+            try { model.setAddress(c, url) } catch (e: Exception) { message = tr("Adresse injoignable : {0}", e.message ?: e) }
             busy = false
         }
-    }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Enregistrer") }
+    }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("Enregistrer")) }
 }
 
 /** Nom affiché d'une connexion. */
@@ -247,10 +248,10 @@ private fun AddressSheet(model: AppModel, id: String) {
 private fun RenameSheet(model: AppModel, id: String) {
     val c = model.connection(id) ?: return
     var text by remember { mutableStateOf(c.name) }
-    Header("Nom de la connexion") { model.sheet = null }
-    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Nom") },
+    Header(tr("Nom de la connexion")) { model.sheet = null }
+    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(tr("Nom")) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { model.rename(c, text) }))
-    Button(onClick = { model.rename(c, text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("OK") }
+    Button(onClick = { model.rename(c, text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(tr("OK")) }
 }
 
 /** Recherche dans une connexion (clavier du téléphone). */
@@ -264,10 +265,10 @@ private fun SearchSheet(model: AppModel, id: String) {
         val k = text.trim()
         if (k.isNotEmpty()) { model.sheet = null; model.push(model.searchResultsScreen(c, k)) }
     }
-    Header("Rechercher dans « ${c.name} »") { model.sheet = null }
-    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true, label = { Text("Artiste, album, titre") },
+    Header(tr("Rechercher dans « {0} »", c.name)) { model.sheet = null }
+    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true, label = { Text(tr("Artiste, album, titre")) },
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { go() }))
-    Button(onClick = go, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Chercher") }
+    Button(onClick = go, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(tr("Chercher")) }
 }
 
 /** Connexion à Spotify : page de connexion de Spotify dans le navigateur, code + PKCE, jeton gardé chiffré. */
@@ -280,11 +281,11 @@ private fun SpotifySheet(model: AppModel, id: String?) {
         OutlinedTextField(clientID, { clientID = it.trim() }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Client ID") },
             textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))
-        Note("Une fois : sur developer.spotify.com → Dashboard → Create app. Redirect URI : ${SpotifyAuth.REDIRECT_URI} (exactement), " +
-             "API : Web API et Android, paquet Android : ${model.context.packageName}. Copiez ici le « Client ID » (pas de secret nécessaire).")
+        Note(tr("Une fois : sur developer.spotify.com → Dashboard → Create app. Redirect URI : {0} (exactement), API : Web API et Android, paquet Android : {1}. Copiez ici le « Client ID » (pas de secret nécessaire).",
+                SpotifyAuth.REDIRECT_URI, model.context.packageName))
     }
-    Text("La page de connexion de Spotify s'ouvre ; acceptez l'accès à votre bibliothèque et à la commande de la lecture.")
-    Note("La lecture se fait dans l'app Spotify, pilotée par ClassicPod : compte Premium requis, app Spotify installée.")
+    Text(tr("La page de connexion de Spotify s'ouvre ; acceptez l'accès à votre bibliothèque et à la commande de la lecture."))
+    Note(tr("La lecture se fait dans l'app Spotify, pilotée par ClassicPod : compte Premium requis, app Spotify installée."))
     Button(onClick = { model.sheet = null; model.startSpotifyLogin(clientID, id) }, enabled = clientID.length >= 20,
-        modifier = Modifier.fillMaxWidth()) { Text("Se connecter à Spotify") }
+        modifier = Modifier.fillMaxWidth()) { Text(tr("Se connecter à Spotify")) }
 }

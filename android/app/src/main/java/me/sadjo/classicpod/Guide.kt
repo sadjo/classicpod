@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import me.sadjo.classicpod.core.SpotifyAuth
+import me.sadjo.classicpod.core.tr
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -21,11 +22,11 @@ enum class GuideSymbol { Speaker, Wheel, Add, Music, Check, Buttons, Hand, List,
 class GuidePage(val symbol: GuideSymbol, val title: String, val lines: List<String>)
 
 /** Écran de fiche : une ligne (invisible) par page, pour la molette et le bouton central. */
-fun AppModel.guideScreen(title: String, pages: List<GuidePage>, finishLabel: String = "Terminer", onFinish: () -> Unit): Screen {
+fun AppModel.guideScreen(title: String, pages: List<GuidePage>, finishLabel: String = tr("Terminer"), onFinish: () -> Unit): Screen {
     val s = Screen(title, Screen.Kind.guide)
     s.guide = pages
     s.items = pages.indices.map { i ->
-        MenuItem(if (i == pages.size - 1) finishLabel else "Suivant", action = {
+        MenuItem(if (i == pages.size - 1) finishLabel else tr("Suivant"), action = {
             if (i < pages.size - 1) { s.selection = i + 1; haptics.tick() } else onFinish()
         })
     }
@@ -36,7 +37,7 @@ fun AppModel.guideScreen(title: String, pages: List<GuidePage>, finishLabel: Str
 
 /** Affiché au premier lancement (et depuis Réglages → Aide). */
 fun AppModel.onboardingScreen(): Screen {
-    val s = guideScreen("Première utilisation", onboardingPages(), if (connections.isEmpty()) "Ajouter une connexion" else "C'est parti") {
+    val s = guideScreen(tr("Première utilisation"), onboardingPages(), if (connections.isEmpty()) tr("Ajouter une connexion") else tr("C'est parti")) {
         updateSettings { it.copy(guideSeen = true) }
         pop()
         if (connections.isEmpty()) sheet = SheetKind.AddConnection
@@ -46,162 +47,163 @@ fun AppModel.onboardingScreen(): Screen {
 }
 
 private val services: String
-    get() = "Synology Audio Station, Subsonic / Navidrome" + (if (SpotifyAuth.BUSINESS_ACCESS) ", Jellyfin / Emby et Spotify" else " et Jellyfin / Emby")
+    get() = if (SpotifyAuth.BUSINESS_ACCESS) tr("Synology Audio Station, Subsonic / Navidrome, Jellyfin / Emby et Spotify")
+            else tr("Synology Audio Station, Subsonic / Navidrome et Jellyfin / Emby")
 
 fun AppModel.onboardingPages() = listOf(
-    GuidePage(GuideSymbol.Speaker, "Bienvenue dans ClassicPod", listOf(
-        "Votre musique, à la molette, dans une seule interface.",
+    GuidePage(GuideSymbol.Speaker, tr("Bienvenue dans ClassicPod"), listOf(
+        tr("Votre musique, à la molette, dans une seule interface."),
         "$services.",
-        "Tournez la molette ou glissez au doigt pour continuer.",
+        tr("Tournez la molette ou glissez au doigt pour continuer."),
     )),
-    GuidePage(GuideSymbol.Wheel, "La molette", listOf(
-        "Tourner : se déplacer dans les listes.",
-        "Bouton central : choisir · maintenu : actions.",
-        "MENU : revenir · maintenu : menu principal.",
-        "◀◀ ▶▶ : titre précédent, suivant · ▶❚❚ : lecture, pause.",
-        "Au doigt aussi : glisser une liste, toucher une ligne.",
+    GuidePage(GuideSymbol.Wheel, tr("La molette"), listOf(
+        tr("Tourner : se déplacer dans les listes."),
+        tr("Bouton central : choisir · maintenu : actions."),
+        tr("MENU : revenir · maintenu : menu principal."),
+        tr("◀◀ ▶▶ : titre précédent, suivant · ▶❚❚ : lecture, pause."),
+        tr("Au doigt aussi : glisser une liste, toucher une ligne."),
     )),
-    GuidePage(GuideSymbol.Add, "Ajoutez vos sources", listOf(
-        "Réglages → Connexions → + Ajouter une connexion.",
-        "Choisissez le service, puis l'adresse et le compte.",
-        "Plusieurs connexions possibles, même du même type.",
-        "Chacune apparaît dans le menu principal.",
+    GuidePage(GuideSymbol.Add, tr("Ajoutez vos sources"), listOf(
+        tr("Réglages → Connexions → + Ajouter une connexion."),
+        tr("Choisissez le service, puis l'adresse et le compte."),
+        tr("Plusieurs connexions possibles, même du même type."),
+        tr("Chacune apparaît dans le menu principal."),
     )),
-    GuidePage(GuideSymbol.Music, "Écoutez", listOf(
-        "Artistes, Albums (carrousel), Morceaux, Playlists, Rechercher.",
-        "Bouton central maintenu : favoris, garder sur le téléphone…",
-        "« En cours » : le centre choisit ce que règle la molette",
-        "(position, volume, aléatoire, répétition).",
+    GuidePage(GuideSymbol.Music, tr("Écoutez"), listOf(
+        tr("Artistes, Albums (carrousel), Morceaux, Playlists, Rechercher."),
+        tr("Bouton central maintenu : favoris, garder sur le téléphone…"),
+        tr("« En cours » : le centre choisit ce que règle la molette"),
+        tr("(position, volume, aléatoire, répétition)."),
     )),
-    GuidePage(GuideSymbol.Check, "C'est prêt", listOf(
-        "Favoris et « Sur le téléphone » (hors ligne) dans le menu principal.",
-        "Toute l'aide : Réglages → Aide.",
-        if (connections.isEmpty()) "Bouton central : ajouter votre première connexion." else "Bouton central : c'est parti.",
+    GuidePage(GuideSymbol.Check, tr("C'est prêt"), listOf(
+        tr("Favoris et « Sur le téléphone » (hors ligne) dans le menu principal."),
+        tr("Toute l'aide : Réglages → Aide."),
+        if (connections.isEmpty()) tr("Bouton central : ajouter votre première connexion.") else tr("Bouton central : c'est parti."),
     )),
 )
 
 // MARK: - Aide (Réglages → Aide)
 
-fun AppModel.helpScreen() = Screen("Aide", build = {
+fun AppModel.helpScreen() = Screen(tr("Aide"), build = {
     helpTopics().map { (title, subtitle, pages) ->
-        MenuItem(title, subtitle, chevron = true, action = { push(guideScreen(title, pages, "Retour") { pop() }) })
-    } + MenuItem("Revoir la première utilisation", chevron = true, action = { push(onboardingScreen()) }) + supportItems()
+        MenuItem(title, subtitle, chevron = true, action = { push(guideScreen(title, pages, tr("Retour")) { pop() }) })
+    } + MenuItem(tr("Revoir la première utilisation"), chevron = true, action = { push(onboardingScreen()) }) + supportItems()
 })
 
 private fun spotifyHelp(): List<Triple<String, String, List<GuidePage>>> = if (!SpotifyAuth.BUSINESS_ACCESS) emptyList() else listOf(
-    Triple("Spotify", "compte Premium, app Spotify", listOf(
+    Triple("Spotify", tr("compte Premium, app Spotify"), listOf(
         GuidePage(GuideSymbol.Radio, "Spotify", listOf(
-            "La musique est jouée par l'app Spotify, pilotée par ClassicPod.",
-            "Compte Premium et app Spotify installée.",
-            "Si Spotify est fermée, elle s'ouvre : revenez ensuite dans ClassicPod.",
+            tr("La musique est jouée par l'app Spotify, pilotée par ClassicPod."),
+            tr("Compte Premium et app Spotify installée."),
+            tr("Si Spotify est fermée, elle s'ouvre : revenez ensuite dans ClassicPod."),
         )),
-        GuidePage(GuideSymbol.Warning, "Bon à savoir", listOf(
-            "Playlists créées par Spotify (ÉDITO) : non lisibles par les autres apps ;",
-            "maintenir le centre → « Écouter sur Spotify ».",
-            "Spotify ne peut pas être gardé sur le téléphone (contenu protégé).",
+        GuidePage(GuideSymbol.Warning, tr("Bon à savoir"), listOf(
+            tr("Playlists créées par Spotify (ÉDITO) : non lisibles par les autres apps ;"),
+            tr("maintenir le centre → « Écouter sur Spotify »."),
+            tr("Spotify ne peut pas être gardé sur le téléphone (contenu protégé)."),
         )),
     )),
 )
 
 private fun helpTopics(): List<Triple<String, String, List<GuidePage>>> = listOf(
-    Triple("La molette", "tourner, boutons, appuis maintenus", listOf(
-        GuidePage(GuideSymbol.Wheel, "Tourner", listOf(
-            "Tourner le doigt sur l'anneau : un cran = une ligne.",
-            "Sens horaire : vers le bas · inverse : vers le haut.",
-            "Sensibilité : Réglages → Apparence.",
+    Triple(tr("La molette"), tr("tourner, boutons, appuis maintenus"), listOf(
+        GuidePage(GuideSymbol.Wheel, tr("Tourner"), listOf(
+            tr("Tourner le doigt sur l'anneau : un cran = une ligne."),
+            tr("Sens horaire : vers le bas · inverse : vers le haut."),
+            tr("Sensibilité : Réglages → Apparence."),
         )),
-        GuidePage(GuideSymbol.Buttons, "Les boutons", listOf(
-            "Centre : choisir · maintenu : actions de la ligne.",
-            "MENU : écran précédent · maintenu : menu principal.",
-            "◀◀ ▶▶ : titre précédent, suivant.",
-            "▶❚❚ : lecture, pause · maintenu : ouvre « En cours ».",
-            "Bouton Retour du téléphone : comme MENU.",
+        GuidePage(GuideSymbol.Buttons, tr("Les boutons"), listOf(
+            tr("Centre : choisir · maintenu : actions de la ligne."),
+            tr("MENU : écran précédent · maintenu : menu principal."),
+            tr("◀◀ ▶▶ : titre précédent, suivant."),
+            tr("▶❚❚ : lecture, pause · maintenu : ouvre « En cours »."),
+            tr("Bouton Retour du téléphone : comme MENU."),
         )),
-        GuidePage(GuideSymbol.Hand, "Au doigt", listOf(
-            "Glisser une liste pour la faire défiler, toucher une ligne.",
-            "Longues listes : index des lettres à droite.",
-            "Barre du haut : ▶ ouvre « En cours ».",
-        )),
-    )),
-    Triple("Menus et navigation", "menu principal, listes, carrousel", listOf(
-        GuidePage(GuideSymbol.List, "Le menu principal", listOf(
-            "Favoris, Sur le téléphone, vos connexions, En cours,",
-            "Lecture aléatoire, Réglages.",
-            "« En cours » maintenu : vide la liste de lecture.",
-        )),
-        GuidePage(GuideSymbol.Stack, "Dans une connexion", listOf(
-            "Artistes, Albums, Morceaux, Genres, Playlists, Rechercher.",
-            "Albums et artistes en carrousel : la molette fait défiler les pochettes.",
-            "Playlist : « ⇅ Ordre » change l'ordre (gardé pour cette playlist).",
+        GuidePage(GuideSymbol.Hand, tr("Au doigt"), listOf(
+            tr("Glisser une liste pour la faire défiler, toucher une ligne."),
+            tr("Longues listes : index des lettres à droite."),
+            tr("Barre du haut : ▶ ouvre « En cours »."),
         )),
     )),
-    Triple("Connexions", "ajouter, serveurs, ordre", listOf(
-        GuidePage(GuideSymbol.Add, "Ajouter une connexion", listOf(
-            "Réglages → Connexions → + Ajouter une connexion.",
-            "Choisissez le service, donnez un nom, l'adresse et le compte.",
-            "La connexion est vérifiée avant d'être enregistrée.",
-            "Les mots de passe et jetons restent chiffrés sur le téléphone.",
+    Triple(tr("Menus et navigation"), tr("menu principal, listes, carrousel"), listOf(
+        GuidePage(GuideSymbol.List, tr("Le menu principal"), listOf(
+            tr("Favoris, Sur le téléphone, vos connexions, En cours,"),
+            tr("Lecture aléatoire, Réglages."),
+            tr("« En cours » maintenu : vide la liste de lecture."),
         )),
-        GuidePage(GuideSymbol.Server, "Serveurs", listOf(
-            "Synology Audio Station : adresse du NAS, compte DSM ;",
-            "double authentification : code demandé une fois, téléphone reconnu.",
-            "Subsonic / OpenSubsonic (Navidrome…) et Jellyfin / Emby :",
-            "adresse du serveur, identifiant et mot de passe.",
-            "http:// seulement sur le réseau local.",
+        GuidePage(GuideSymbol.Stack, tr("Dans une connexion"), listOf(
+            tr("Artistes, Albums, Morceaux, Genres, Playlists, Rechercher."),
+            tr("Albums et artistes en carrousel : la molette fait défiler les pochettes."),
+            tr("Playlist : « ⇅ Ordre » change l'ordre (gardé pour cette playlist)."),
         )),
-        GuidePage(GuideSymbol.Sliders, "Gérer les connexions", listOf(
-            "Réglages → Connexions → une connexion : nom, adresse, compte,",
-            "diagnostic, déconnexion, suppression.",
-            "Ordre de l'accueil : appui central puis molette, ou glisser au doigt.",
+    )),
+    Triple(tr("Connexions"), tr("ajouter, serveurs, ordre"), listOf(
+        GuidePage(GuideSymbol.Add, tr("Ajouter une connexion"), listOf(
+            tr("Réglages → Connexions → + Ajouter une connexion."),
+            tr("Choisissez le service, donnez un nom, l'adresse et le compte."),
+            tr("La connexion est vérifiée avant d'être enregistrée."),
+            tr("Les mots de passe et jetons restent chiffrés sur le téléphone."),
+        )),
+        GuidePage(GuideSymbol.Server, tr("Serveurs"), listOf(
+            tr("Synology Audio Station : adresse du NAS, compte DSM ;"),
+            tr("double authentification : code demandé une fois, téléphone reconnu."),
+            tr("Subsonic / OpenSubsonic (Navidrome…) et Jellyfin / Emby :"),
+            tr("adresse du serveur, identifiant et mot de passe."),
+            tr("http:// seulement sur le réseau local."),
+        )),
+        GuidePage(GuideSymbol.Sliders, tr("Gérer les connexions"), listOf(
+            tr("Réglages → Connexions → une connexion : nom, adresse, compte,"),
+            tr("diagnostic, déconnexion, suppression."),
+            tr("Ordre de l'accueil : appui central puis molette, ou glisser au doigt."),
         )),
     )),
 ) + spotifyHelp() + listOf(
-    Triple("En cours", "molette, gestes, aléatoire, répétition", listOf(
-        GuidePage(GuideSymbol.Play, "L'écran « En cours »", listOf(
-            "Bouton central : choisit ce que règle la molette :",
-            "position dans le titre, volume, aléatoire, répétition.",
-            "Toucher la pochette : lecture, pause.",
-            "Glisser la pochette : titre suivant ou précédent.",
+    Triple(tr("En cours"), tr("molette, gestes, aléatoire, répétition"), listOf(
+        GuidePage(GuideSymbol.Play, tr("L'écran « En cours »"), listOf(
+            tr("Bouton central : choisit ce que règle la molette :"),
+            tr("position dans le titre, volume, aléatoire, répétition."),
+            tr("Toucher la pochette : lecture, pause."),
+            tr("Glisser la pochette : titre suivant ou précédent."),
         )),
-        GuidePage(GuideSymbol.More, "Actions", listOf(
-            "Centre maintenu : actions du titre en cours (note, garder sur le téléphone…).",
-            "◀◀ après 3 s : retour au début du titre.",
-            "Répétition : non, tout, titre.",
-        )),
-    )),
-    Triple("Favoris et actions", "centre maintenu sur une ligne", listOf(
-        GuidePage(GuideSymbol.Star, "Centre maintenu", listOf(
-            "Sur un album ou une playlist : lire, ★ favoris, garder sur le téléphone.",
-            "Sur un titre : lire maintenant, note, garder sur le téléphone.",
-            "Les favoris apparaissent en tête du menu principal.",
+        GuidePage(GuideSymbol.More, tr("Actions"), listOf(
+            tr("Centre maintenu : actions du titre en cours (note, garder sur le téléphone…)."),
+            tr("◀◀ après 3 s : retour au début du titre."),
+            tr("Répétition : non, tout, titre."),
         )),
     )),
-    Triple("Sur le téléphone", "écoute hors ligne", listOf(
-        GuidePage(GuideSymbol.Download, "Garder sur le téléphone", listOf(
-            "Centre maintenu sur un titre, un album ou une playlist →",
-            "« Garder sur le téléphone » : lecture sans réseau.",
-            "Icône téléphone : gardé · ★ : favori · ⬇︎ : en attente.",
-        )),
-        GuidePage(GuideSymbol.Drive, "Téléchargements", listOf(
-            "Menu principal → Sur le téléphone : albums, playlists, morceaux, espace.",
-            "Qualité et 4G / 5G : Réglages → Qualité.",
-            "Sans Wi-Fi, les téléchargements attendent (sauf 4G / 5G autorisée).",
+    Triple(tr("Favoris et actions"), tr("centre maintenu sur une ligne"), listOf(
+        GuidePage(GuideSymbol.Star, tr("Centre maintenu"), listOf(
+            tr("Sur un album ou une playlist : lire, ★ favoris, garder sur le téléphone."),
+            tr("Sur un titre : lire maintenant, note, garder sur le téléphone."),
+            tr("Les favoris apparaissent en tête du menu principal."),
         )),
     )),
-    Triple("Réglages", "qualité, apparence, vibrations", listOf(
-        GuidePage(GuideSymbol.Gear, "Réglages", listOf(
-            "Qualité : lecture en Wi-Fi, en 4G / 5G, titres gardés.",
-            "Apparence : style, couleurs, taille du texte, carrousel,",
-            "mode immersif, sensibilité de la molette, vibrations.",
-            "Les choix de couleur se prévisualisent en tournant la molette.",
+    Triple(tr("Sur le téléphone"), tr("écoute hors ligne"), listOf(
+        GuidePage(GuideSymbol.Download, tr("Garder sur le téléphone"), listOf(
+            tr("Centre maintenu sur un titre, un album ou une playlist →"),
+            tr("« Garder sur le téléphone » : lecture sans réseau."),
+            tr("Icône téléphone : gardé · ★ : favori · ⬇︎ : en attente."),
+        )),
+        GuidePage(GuideSymbol.Drive, tr("Téléchargements"), listOf(
+            tr("Menu principal → Sur le téléphone : albums, playlists, morceaux, espace."),
+            tr("Qualité et 4G / 5G : Réglages → Qualité."),
+            tr("Sans Wi-Fi, les téléchargements attendent (sauf 4G / 5G autorisée)."),
         )),
     )),
-    Triple("En cas de problème", "connexion, réseau, lecture", listOf(
-        GuidePage(GuideSymbol.Stethoscope, "Diagnostic", listOf(
-            "⚠ dans le menu principal : service injoignable ou connexion requise.",
-            "Réglages → Connexions → une connexion → Diagnostic.",
-            "Sans réseau : les listes déjà vues et « Sur le téléphone » restent disponibles.",
-            "Titre indisponible : appui central pour réessayer.",
+    Triple(tr("Réglages"), tr("qualité, apparence, vibrations"), listOf(
+        GuidePage(GuideSymbol.Gear, tr("Réglages"), listOf(
+            tr("Qualité : lecture en Wi-Fi, en 4G / 5G, titres gardés."),
+            tr("Apparence : style, couleurs, taille du texte, carrousel,"),
+            tr("mode immersif, sensibilité de la molette, vibrations."),
+            tr("Les choix de couleur se prévisualisent en tournant la molette."),
+        )),
+    )),
+    Triple(tr("En cas de problème"), tr("connexion, réseau, lecture"), listOf(
+        GuidePage(GuideSymbol.Stethoscope, tr("Diagnostic"), listOf(
+            tr("⚠ dans le menu principal : service injoignable ou connexion requise."),
+            tr("Réglages → Connexions → une connexion → Diagnostic."),
+            tr("Sans réseau : les listes déjà vues et « Sur le téléphone » restent disponibles."),
+            tr("Titre indisponible : appui central pour réessayer."),
         )),
     )),
 )
@@ -216,18 +218,18 @@ val supportEmail: String? get() = BuildConfig.SUPPORT_EMAIL.trim().takeIf { "@" 
 fun AppModel.supportItems(): List<MenuItem> {
     val items = mutableListOf<MenuItem>()
     if (supportEmail != null) {
-        items += MenuItem("Contacter l'assistance", "e-mail", chevron = true, action = { mail("Assistance", "Votre question :", false) })
-        items += MenuItem("Signaler un bug", "e-mail avec un diagnostic (sans identifiant)", chevron = true, action = {
-            mail("Bug", "Ce qui s'est passé :\n\n\nCe que vous attendiez :\n\n\nÉtapes pour le reproduire :\n1. \n2. \n", true)
+        items += MenuItem(tr("Contacter l'assistance"), tr("e-mail"), chevron = true, action = { mail(tr("Assistance"), tr("Votre question :"), false) })
+        items += MenuItem(tr("Signaler un bug"), tr("e-mail avec un diagnostic (sans identifiant)"), chevron = true, action = {
+            mail(tr("Bug"), tr("Ce qui s'est passé :\n\n\nCe que vous attendiez :\n\n\nÉtapes pour le reproduire :\n1. \n2. \n"), true)
         })
-        items += MenuItem("Proposer une évolution", "e-mail", chevron = true,
-            action = { mail("Évolution", "Votre idée :\n\n\nÀ quoi elle vous servirait :\n", false) })
+        items += MenuItem(tr("Proposer une évolution"), tr("e-mail"), chevron = true,
+            action = { mail(tr("Évolution"), tr("Votre idée :\n\n\nÀ quoi elle vous servirait :\n"), false) })
     }
-    items += MenuItem(if (supportEmail == null) "Signaler un bug ou une idée" else "Tickets GitHub",
-        "github.com · compte GitHub requis · public", chevron = true, action = {
+    items += MenuItem(if (supportEmail == null) tr("Signaler un bug ou une idée") else tr("Tickets GitHub"),
+        tr("github.com · compte GitHub requis · public"), chevron = true, action = {
             copy(diagnosticText())
             openURL(ISSUES_URL)
-            show("Diagnostic copié : collez-le dans le ticket")
+            show(tr("Diagnostic copié : collez-le dans le ticket"))
         })
     return items
 }
@@ -240,35 +242,35 @@ fun AppModel.copy(text: String) {
 fun AppModel.mail(subject: String, intro: String, diagnostic: Boolean) {
     val to = supportEmail ?: return
     var body = intro + "\n\n"
-    if (diagnostic) body += "— Diagnostic (vous pouvez le relire et le modifier) —\n" + diagnosticText()
+    if (diagnostic) body += tr("— Diagnostic (vous pouvez le relire et le modifier) —") + "\n" + diagnosticText()
     val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
         putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
         putExtra(Intent.EXTRA_SUBJECT, "ClassicPod v$appVersion — $subject")
         putExtra(Intent.EXTRA_TEXT, body)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
-    if (runCatching { context.startActivity(i) }.isFailure) { copy(to); show("Pas d'app de messagerie : adresse $to copiée") }
+    if (runCatching { context.startActivity(i) }.isFailure) { copy(to); show(tr("Pas d'app de messagerie : adresse {0} copiée", to)) }
 }
 
 /** Diagnostic : versions, appareil, types de connexions et leur état, dernières erreurs (adresses masquées). */
 fun AppModel.diagnosticText(): String {
     val lines = mutableListOf(
-        "ClassicPod $appVersion (${BuildConfig.VERSION_CODE}), édition Google Play",
+        tr("ClassicPod {0} ({1}), édition Google Play", appVersion, BuildConfig.VERSION_CODE),
         "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}",
-        "Réseau : " + if (network.online) (if (network.onCellular) "4G / 5G" else "Wi-Fi") else "aucun",
-        "Connexions : " + if (connections.isEmpty()) "aucune" else connections.joinToString(", ") { c ->
+        tr("Réseau : {0}", if (network.online) (if (network.onCellular) "4G / 5G" else "Wi-Fi") else tr("aucun")),
+        tr("Connexions : {0}", if (connections.isEmpty()) tr("aucune") else connections.joinToString(", ") { c ->
             val state = when (c.health) {
-                Health.Ok -> "ok"; Health.Slow -> "lente"; is Health.Unreachable -> "injoignable"; Health.Login -> "connexion requise"
-                Health.Unknown -> if (c.connected) "non vérifiée" else "non connectée"
+                Health.Ok -> tr("ok"); Health.Slow -> tr("lente"); is Health.Unreachable -> tr("injoignable"); Health.Login -> tr("connexion requise")
+                Health.Unknown -> if (c.connected) tr("non vérifiée") else tr("non connectée")
             }
             "${c.kind.label} ($state)"
-        },
-        "Sur le téléphone : ${offline.index.keptTracks.size} titre(s), ${offline.pendingCount} en attente",
+        }),
+        tr("Sur le téléphone : {0} titre(s), {1} en attente", offline.index.keptTracks.size, offline.pendingCount),
     )
     val errors = connections.flatMap { c -> c.errors.map { c.kind.label to it } }.sortedByDescending { it.second.date }.take(5)
     if (errors.isNotEmpty()) {
         val f = SimpleDateFormat("dd/MM HH:mm", Locale.FRENCH)
-        lines += "Dernières erreurs :"
+        lines += tr("Dernières erreurs :")
         lines += errors.map { (kind, e) -> "• ${f.format(Date(e.date))} $kind — ${e.context} : ${scrub(e.message)}" }
     }
     return lines.joinToString("\n")

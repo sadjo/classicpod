@@ -6,13 +6,13 @@ public struct Artist: Codable, Hashable, Sendable {
     public var name: String
     public init(name: String) { self.name = name }
     /// Nom affiché : Audio Station renvoie "" pour les morceaux sans artiste.
-    public var displayName: String { name.isEmpty ? "Artiste inconnu" : name }
+    public var displayName: String { name.isEmpty ? tr("Artiste inconnu") : name }
 }
 
 public struct Genre: Codable, Hashable, Sendable {
     public var name: String
     public init(name: String) { self.name = name }
-    public var displayName: String { name.isEmpty ? "Genre inconnu" : name }
+    public var displayName: String { name.isEmpty ? tr("Genre inconnu") : name }
 }
 
 public struct Album: Codable, Hashable, Sendable {
@@ -27,7 +27,7 @@ public struct Album: Codable, Hashable, Sendable {
         self.displayArtist = displayArtist; self.year = year
     }
 
-    public var displayName: String { name.isEmpty ? "Album inconnu" : name }
+    public var displayName: String { name.isEmpty ? tr("Album inconnu") : name }
     /// Artiste à afficher et à utiliser comme filtre « album_artist ».
     public var mainArtist: String { [albumArtist, displayArtist, artist].compactMap { $0 }.first { !$0.isEmpty } ?? "" }
 }
@@ -78,7 +78,7 @@ public struct Song: Codable, Hashable, Identifiable, Sendable {
     public var displayTitle: String {
         if !title.isEmpty { return title }
         if let path, let file = path.split(separator: "/").last { return String(file) }
-        return "Sans titre"
+        return tr("Sans titre")
     }
     public var artist: String { additional?.songTag?.artist ?? additional?.songTag?.albumArtist ?? "" }
     public var album: String { additional?.songTag?.album ?? "" }

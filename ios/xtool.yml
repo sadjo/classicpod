@@ -6,6 +6,9 @@ iconPath: Resources/AppIcon.png
 skipLSP: true
 resources:
   - Resources/PrivacyInfo.xcprivacy
+  # Traductions (clés = textes français ; catalogue i18n/en.json, fichiers générés par scripts/traductions.py)
+  - Resources/en.lproj
+  - Resources/fr.lproj
   # Logos officiels de Spotify (kit de la marque, non modifiés)
   - Resources/spotify-logo-white.png
   - Resources/spotify-logo-black.png

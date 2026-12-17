@@ -121,7 +121,7 @@ struct CarouselView: View {
                     Text(item?.title ?? "").font(.system(size: 16 * theme.scale, weight: .bold)).lineLimit(1)
                         .foregroundStyle(theme.ink)
                     Text(item?.subtitle ?? " ").font(.system(size: 13 * theme.scale)).lineLimit(1).foregroundStyle(theme.muted)
-                    Text("\(sel + 1) sur \(screen.items.count)").font(.system(size: 11 * theme.scale)).foregroundStyle(theme.muted)
+                    Text(tr("{0} sur {1}", sel + 1, screen.items.count)).font(.system(size: 11 * theme.scale)).foregroundStyle(theme.muted)
                 }
                 .padding(.horizontal, 12)
                 .frame(maxHeight: .infinity)

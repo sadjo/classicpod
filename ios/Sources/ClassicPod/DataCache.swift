@@ -75,7 +75,7 @@ extension AppModel {
         }
         let v: T
         do { v = try await fetch() }
-        catch let SourceError.message(m) where spotify && m.contains("requêtes") {
+        catch let SourceError.message(m) where spotify && SpotifySource.isQuotaMessage(m) {
             // Quota de Spotify dépassé : dernière version gardée plutôt qu'une erreur.
             if let kept { return kept }
             throw SourceError.message(m)

@@ -18,6 +18,7 @@ import me.sadjo.classicpod.core.SpotifyLog
 import me.sadjo.classicpod.core.SpotifyNoActiveDevice
 import me.sadjo.classicpod.core.SpotifySource
 import me.sadjo.classicpod.core.str
+import me.sadjo.classicpod.core.tr
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
@@ -42,9 +43,9 @@ fun AppModel.spotifyInstalled(): Boolean =
 
 /** Lien vers Spotify pour un contenu Spotify (titre, album, artiste, playlist). */
 fun AppModel.spotifyLinkItem(type: String, raw: String): MenuItem =
-    if (spotifyInstalled()) MenuItem("Écouter sur Spotify", "ouvre l'app Spotify", icon = MenuIcon.Source(SourceKind.spotify),
+    if (spotifyInstalled()) MenuItem(tr("Écouter sur Spotify"), tr("ouvre l'app Spotify"), icon = MenuIcon.Source(SourceKind.spotify),
         action = { pop(); openURL(SpotifyBrand.url(type, raw)) })
-    else MenuItem("Obtenir Spotify gratuitement", "Google Play", icon = MenuIcon.Source(SourceKind.spotify),
+    else MenuItem(tr("Obtenir Spotify gratuitement"), "Google Play", icon = MenuIcon.Source(SourceKind.spotify),
         action = { pop(); openURL(SpotifyBrand.PLAY_STORE) })
 
 /** Connexion de la ligne ou de l'écran : Spotify ? */
@@ -69,16 +70,16 @@ fun AppModel.startSpotifyLogin(clientID: String, connectionID: String?) {
 suspend fun AppModel.handleSpotifyCallback(uri: Uri) {
     val p = pendingSpotify ?: return
     pendingSpotify = null
-    uri.getQueryParameter("error")?.let { throw SourceError.Message(if (it == "access_denied") "Accès refusé sur Spotify." else "Spotify : $it") }
+    uri.getQueryParameter("error")?.let { throw SourceError.Message(if (it == "access_denied") tr("Accès refusé sur Spotify.") else tr("Spotify : {0}", it)) }
     val code = uri.getQueryParameter("code")
-    if (uri.getQueryParameter("state") != p.state || code == null) throw SourceError.Message("Réponse de Spotify invalide.")
+    if (uri.getQueryParameter("state") != p.state || code == null) throw SourceError.Message(tr("Réponse de Spotify invalide."))
     val refresh = SpotifyAuth.exchange(code, p.verifier, p.clientID)
     // Nom du compte (vérifie aussi que l'API répond avec ce jeton).
     val me = SpotifyAPI(SpotifyAuth(p.clientID, refresh)).request("me")
     val name = me.str("display_name").ifEmpty { me.str("id") }.ifEmpty { "Spotify" }
     // Lecture pilotée : Spotify Premium exigé (sinon Spotify impose l'aléatoire et interdit la plupart des commandes).
     if (me.str("product").let { it.isNotEmpty() && it != "premium" }) {
-        throw SourceError.Message("ClassicPod demande un compte Spotify Premium. Spotify Premium permet de lire n'importe quel titre, sans publicité : essai gratuit sur spotify.com/premium.")
+        throw SourceError.Message(tr("ClassicPod demande un compte Spotify Premium. Spotify Premium permet de lire n'importe quel titre, sans publicité : essai gratuit sur spotify.com/premium."))
     }
     val c = connection(p.connectionID)
     if (c != null) {
@@ -126,7 +127,7 @@ internal fun Player.startRemote(r: SpotifySource, start: Boolean, position: Doub
         } catch (e: CancellationException) {
             throw e
         } catch (e: SpotifyWaking) {
-            notice = "Ouverture de Spotify… revenez ensuite dans ClassicPod"
+            notice = tr("Ouverture de Spotify… revenez ensuite dans ClassicPod")
             buffering = true
         } catch (e: Exception) {
             failed(e.message ?: e.toString())
@@ -143,7 +144,7 @@ private suspend fun Player.remotePlay(r: SpotifySource, uris: List<String>, posi
     }
     val p = phone ?: run {
         if (!spotifyWoken) wakeSpotify(uris)
-        throw SourceError.Message("Spotify ne répond pas sur ce téléphone : ouvrez l'app Spotify, puis appuyez au centre")
+        throw SourceError.Message(tr("Spotify ne répond pas sur ce téléphone : ouvrez l'app Spotify, puis appuyez au centre"))
     }
     r.play(uris, 0, positionMs, p.id)
 }
@@ -162,7 +163,7 @@ private fun Player.wakeSpotify(uris: List<String>) {
     val i = Intent(Intent.ACTION_VIEW, Uri.parse(first ?: "spotify:")).setPackage(SPOTIFY_PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (first == null || runCatching { context.startActivity(i) }.isFailure) {
         remoteRetryOnReturn = false
-        throw SourceError.Message("installez l'app Spotify sur le téléphone : c'est elle qui joue la musique")
+        throw SourceError.Message(tr("installez l'app Spotify sur le téléphone : c'est elle qui joue la musique"))
     }
     throw SpotifyWaking()
 }
@@ -183,7 +184,7 @@ private suspend fun Player.ensureRemoteStarted(r: SpotifySource) {
     }
     isPlaying = false
     if (!spotifyWoken) wakeSpotify(remoteURIs)
-    throw SourceError.Message("Spotify ne démarre pas sur ce téléphone : ouvrez l'app Spotify, puis appuyez au centre")
+    throw SourceError.Message(tr("Spotify ne démarre pas sur ce téléphone : ouvrez l'app Spotify, puis appuyez au centre"))
 }
 
 /**

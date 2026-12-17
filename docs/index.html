@@ -1,10 +1,27 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ClassicPod — votre musique, à la molette</title>
-<meta name="description" content="Lecteur de musique à molette pour iPhone et Android : Synology Audio Station, Subsonic, Navidrome et Jellyfin dans une même interface.">
+<title>ClassicPod — your music, on a click wheel</title>
+<meta name="description" content="A click wheel music player for iPhone and Android: Synology Audio Station, Subsonic, Navidrome and Jellyfin in one simple interface.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ClassicPod">
+<meta property="og:title" content="ClassicPod — your music, on a click wheel">
+<meta property="og:description" content="A click wheel music player for iPhone and Android: your NAS and music servers in one simple interface. No account, no ads, no data collection.">
+<meta property="og:url" content="https://sadjo.github.io/classicpod/">
+<meta property="og:image" content="https://sadjo.github.io/classicpod/img/icone.png">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<link rel="alternate" hreflang="en" href="https://sadjo.github.io/classicpod/">
+<link rel="alternate" hreflang="fr" href="https://sadjo.github.io/classicpod/fr/">
+<link rel="alternate" hreflang="x-default" href="https://sadjo.github.io/classicpod/">
+<script>
+/* Première visite d'un navigateur en français : version française (une seule fois, choix mémorisé dans « cp-lang »). */
+(function(){ try { if (localStorage.getItem('cp-lang')) return;
+  var l = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  if (/^fr/i.test(l)) { localStorage.setItem('cp-lang', 'fr'); location.replace('fr/' + location.hash) } } catch (e) {} })();
+</script>
 <style>
 /* ============ Thèmes ============ */
 :root{
@@ -56,7 +73,9 @@ nav .links a:hover{color:var(--ink)}
   display:grid;place-items:center;cursor:pointer;transition:transform .3s}
 .theme-btn:hover{transform:rotate(-20deg)}
 .theme-btn svg{width:18px;height:18px}
-@media(max-width:760px){nav .links{display:none}nav .theme-btn{margin-left:auto}}
+nav .lang{font-size:13px;color:var(--muted);padding:5px 11px;border-radius:99px;border:1px solid var(--card-b);white-space:nowrap}
+nav .lang:hover{color:var(--ink)}
+@media(max-width:760px){nav .links{display:none}nav .theme-btn{margin-left:auto}nav .lang{margin-left:auto}nav .lang+.theme-btn{margin-left:0}}
 
 /* ============ Bouton App Store ============ */
 .store{display:inline-flex;align-items:center;gap:12px;padding:11px 20px 11px 16px;border-radius:14px;background:#000;color:#fff;
@@ -77,7 +96,7 @@ nav .links a:hover{color:var(--ink)}
   border:1px solid var(--card-b);background:var(--card);margin-bottom:22px}
 .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);animation:pulse 2s infinite}
 @keyframes pulse{50%{opacity:.35}}
-.hero h1{font-size:clamp(38px,7vw,86px);font-weight:900;margin-bottom:20px}
+.hero h1{font-size:clamp(38px,6vw,72px);font-weight:900;margin-bottom:20px}
 .hero .lead{margin-bottom:30px}
 .cta{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:34px}
@@ -248,33 +267,34 @@ footer a:hover{color:var(--ink)}
   <div class="wrap">
     <a class="logo" href="#"><span class="mini"></span>ClassicPod</a>
     <div class="links">
-      <a href="#sources">Sources</a><a href="#fonctions">Fonctions</a><a href="#demarrer">Démarrer</a>
-      <a href="documentation.html">Mode d'emploi</a><a href="feuille-de-route.html">Bientôt</a><a href="assistance.html">Assistance</a>
+      <a href="#sources">Sources</a><a href="#fonctions">Features</a><a href="#demarrer">Get started</a>
+      <a href="documentation.html">User guide</a><a href="feuille-de-route.html">Coming soon</a><a href="assistance.html">Support</a>
     </div>
-    <button class="theme-btn" id="themeBtn" aria-label="Basculer clair / sombre"></button>
+    <a class="lang" href="fr/" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('cp-lang','fr')}catch(e){}">Français</a>
+    <button class="theme-btn" id="themeBtn" aria-label="Toggle light / dark mode"></button>
   </div>
 </nav>
 
 <!-- ============ Héros ============ -->
 <header class="wrap hero">
   <div>
-    <span class="eyebrow reveal"><i></i>Disponible sur l'App Store · bientôt sur Android</span>
-    <h1 class="reveal d1">Votre musique,<br><span class="grad">à la molette.</span></h1>
-    <p class="lead reveal d2">ClassicPod réunit votre NAS et vos serveurs de musique derrière une seule molette. On tourne pour
-      parcourir, on appuie pour écouter. Sans compte, sans publicité, sans collecte de données.</p>
+    <span class="eyebrow reveal"><i></i>Available on the App Store · coming soon to Android</span>
+    <h1 class="reveal d1">Your music,<br><span class="grad">on a click wheel.</span></h1>
+    <p class="lead reveal d2">ClassicPod brings your NAS and your music servers together behind a single click wheel. Turn to
+      browse, press to play. No account, no ads, no data collection.</p>
     <div class="cta reveal d3">
-      <a class="store" id="storeBtn" href="https://apps.apple.com/app/id6847197879" target="_blank" rel="noopener" aria-label="Télécharger dans l'App Store">
+      <a class="store" id="storeBtn" href="https://apps.apple.com/app/id6847197879" target="_blank" rel="noopener" aria-label="Download on the App Store">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.54 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.52zM14.2 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.68-.92 2.67.97.08 1.96-.49 2.56-1.22z"/></svg>
-        <span><small>Télécharger dans</small><b>l'App Store</b></span>
+        <span><small>Download on the</small><b>App Store</b></span>
       </a>
-      <a class="store play" data-platform="android" href="#" aria-label="ClassicPod sur Google Play">
+      <a class="store play" data-platform="android" href="#" aria-label="ClassicPod on Google Play">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3.2v17.6c0 .7.8 1.2 1.4.8l14.3-8.8c.6-.4.6-1.2 0-1.6L6.4 2.4C5.8 2 5 2.5 5 3.2z"/></svg>
-        <span><small>Bientôt sur</small><b>Google Play</b></span>
+        <span><small>Coming soon on</small><b>Google Play</b></span>
       </a>
-      <a class="ghost" href="#demo">▶ Essayer la démo</a>
+      <a class="ghost" href="#demo">▶ Try the demo</a>
     </div>
     <div class="chips reveal d3"><span class="chip">Synology Audio Station</span><span class="chip">Navidrome · Subsonic</span>
-      <span class="chip">Jellyfin · Emby</span><span class="chip">Spotify · bientôt</span></div>
+      <span class="chip">Jellyfin · Emby</span><span class="chip">Spotify · soon</span></div>
   </div>
 
   <div class="stage reveal d2" id="demo">
@@ -294,23 +314,23 @@ footer a:hover{color:var(--ink)}
         </div>
       </div>
     </div>
-    <div class="hint" id="hint">Tournez la <b>molette</b> · appuyez au <b>centre</b></div>
+    <div class="hint" id="hint">Turn the <b>wheel</b> · press the <b>center</b></div>
   </div>
 </header>
 
 <!-- ============ Sources ============ -->
 <section id="sources">
   <div class="wrap">
-    <div class="head reveal"><div class="kicker">Toutes vos sources</div>
-      <h2>Une molette pour<br>toute votre musique.</h2>
-      <p class="lead">Ajoutez autant de connexions que vous voulez, même plusieurs du même type. Elles apparaissent dans le
-        menu principal, dans l'ordre de votre choix.</p></div>
+    <div class="head reveal"><div class="kicker">All your sources</div>
+      <h2>One wheel for<br>all your music.</h2>
+      <p class="lead">Add as many connections as you like, even several of the same kind. They show up in the
+        main menu, in the order you choose.</p></div>
     <div class="orbit reveal d1">
       <div class="ring"></div><div class="ring r2"></div><div class="core"></div>
       <div class="sat" style="animation-delay:0s"><div class="pill" style="animation-delay:0s">Synology<em>Audio Station</em></div></div>
       <div class="sat" style="animation-delay:-9s"><div class="pill" style="animation-delay:-9s">Navidrome<em>Subsonic · OpenSubsonic</em></div></div>
-      <div class="sat" style="animation-delay:-18s"><div class="pill" style="animation-delay:-18s">Jellyfin<em>et Emby</em></div></div>
-      <div class="sat" style="animation-delay:-27s"><div class="pill" style="animation-delay:-27s">Spotify<em>bientôt</em></div></div>
+      <div class="sat" style="animation-delay:-18s"><div class="pill" style="animation-delay:-18s">Jellyfin<em>and Emby</em></div></div>
+      <div class="sat" style="animation-delay:-27s"><div class="pill" style="animation-delay:-27s">Spotify<em>soon</em></div></div>
     </div>
   </div>
 </section>
@@ -318,9 +338,9 @@ footer a:hover{color:var(--ink)}
 <!-- ============ Carrousel ============ -->
 <section>
   <div class="wrap">
-    <div class="head reveal"><div class="kicker">Carrousel 3D</div>
-      <h2>Vos pochettes,<br><span class="grad">en grand.</span></h2>
-      <p class="lead">Albums et artistes défilent en carrousel : un cran de molette, une pochette. Glissez pour essayer.</p></div>
+    <div class="head reveal"><div class="kicker">3D Carousel</div>
+      <h2>Your album art,<br><span class="grad">front and center.</span></h2>
+      <p class="lead">Albums and artists glide by in a carousel: one click of the wheel, one cover. Swipe to try it.</p></div>
     <div class="cf reveal d1" id="cf"></div>
     <div class="cf-cap"><b id="cfT"></b><span id="cfA"></span></div>
   </div>
@@ -329,20 +349,20 @@ footer a:hover{color:var(--ink)}
 <!-- ============ Fonctions ============ -->
 <section id="fonctions">
   <div class="wrap">
-    <div class="head reveal"><div class="kicker">Pensé pour l'écoute</div><h2>Simple à l'usage.<br>Soigné dans les détails.</h2></div>
+    <div class="head reveal"><div class="kicker">Made for listening</div><h2>Simple to use.<br>Polished down to the details.</h2></div>
     <div class="grid">
       <div class="card tilt reveal"><i class="glare"></i><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg></div>
-        <h3>La molette</h3><p>Tourner pour défiler, centre pour choisir, MENU pour revenir. Des vibrations à chaque cran. Tout marche aussi au doigt.</p></div>
+        <h3>The click wheel</h3><p>Turn to scroll, press the center to select, MENU to go back. A gentle tap at every click. Everything works by touch, too.</p></div>
       <div class="card tilt reveal d1"><i class="glare"></i><div class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 3a9 9 0 0 1 9 9"/></svg></div>
-        <h3>« En cours » façon vinyle</h3><p>La pochette, le disque qui tourne, et la molette qui règle la position, le volume, l'aléatoire ou la répétition.</p></div>
+        <h3>Vinyl-style Now Playing</h3><p>The cover, a spinning record, and the wheel to set the position, volume, Shuffle or Repeat.</p></div>
       <div class="card tilt reveal d2"><i class="glare"></i><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg></div>
-        <h3>Sur le téléphone</h3><p>Gardez un titre, un album ou une playlist pour l'écouter sans réseau, en avion comme en montagne.</p></div>
+        <h3>On this phone</h3><p>Keep a song, an album or a playlist to listen offline, on a plane or up a mountain.</p></div>
       <div class="card tilt reveal"><i class="glare"></i><div class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></div>
-        <h3>Favoris</h3><p>Vos albums et playlists préférés, en tête du menu principal, toutes connexions confondues.</p></div>
+        <h3>Favorites</h3><p>Your favorite albums and playlists, right at the top of the main menu, from all your connections.</p></div>
       <div class="card tilt reveal d1"><i class="glare"></i><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></div>
-        <h3>Votre style</h3><p>Thème clair ou sombre, couleurs, taille du texte, carrousel, mode plein écran avec la batterie.</p></div>
+        <h3>Your style</h3><p>Light or dark theme, colors, text size, carousel, full-screen mode with the battery level.</p></div>
       <div class="card tilt reveal d2"><i class="glare"></i><div class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></div>
-        <h3>Aide intégrée</h3><p>Un guide de première utilisation et une aide complète dans les réglages, avec l'assistance à portée de molette.</p></div>
+        <h3>Built-in help</h3><p>A first-run guide and full help in Settings, with support just a turn of the wheel away.</p></div>
     </div>
   </div>
 </section>
@@ -350,11 +370,11 @@ footer a:hover{color:var(--ink)}
 <!-- ============ Démarrer ============ -->
 <section id="demarrer">
   <div class="wrap">
-    <div class="head reveal"><div class="kicker">Démarrer</div><h2>Prêt en trois gestes.</h2></div>
+    <div class="head reveal"><div class="kicker">Get started</div><h2>Ready in three steps.</h2></div>
     <div class="steps">
-      <div class="step reveal"><h3>Installez</h3><p>Téléchargez ClassicPod sur l'App Store (bientôt aussi sur Google Play). Le guide de première utilisation vous présente la molette.</p></div>
-      <div class="step reveal d1"><h3>Connectez</h3><p>Réglages → Connexions → Ajouter : choisissez le service, l'adresse et le compte. C'est vérifié tout de suite.</p></div>
-      <div class="step reveal d2"><h3>Écoutez</h3><p>Tournez, appuyez. Vos artistes, albums et playlists sont là, avec leurs pochettes.</p></div>
+      <div class="step reveal"><h3>Install</h3><p>Download ClassicPod from the App Store (coming soon to Google Play too). The first-run guide shows you around the wheel.</p></div>
+      <div class="step reveal d1"><h3>Connect</h3><p>Settings → Connections → Add: pick the service, the address and the account. It's checked right away.</p></div>
+      <div class="step reveal d2"><h3>Listen</h3><p>Turn, press. Your artists, albums and playlists are all there, with their artwork.</p></div>
     </div>
   </div>
 </section>
@@ -364,66 +384,66 @@ footer a:hover{color:var(--ink)}
   <div class="wrap privacy">
     <div class="lock reveal"><svg viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3a35b"/><stop offset="1" stop-color="#e8612c"/></linearGradient></defs>
       <path d="M20 28v-7a12 12 0 0 1 24 0v7" fill="none" stroke="#9aa0ad" stroke-width="5" stroke-linecap="round"/><rect x="12" y="27" width="40" height="30" rx="8" fill="url(#lg)"/><circle cx="32" cy="40" r="4" fill="#fff"/><rect x="30.5" y="41" width="3" height="8" rx="1.5" fill="#fff"/></svg></div>
-    <div class="reveal d1"><div class="kicker">Confidentialité</div><h2>Vos données<br>restent chez vous.</h2>
+    <div class="reveal d1"><div class="kicker">Privacy</div><h2>Your data<br>stays with you.</h2>
       <ul class="checks">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4.5 4.5L19 7"/></svg><span><b>Aucune collecte.</b> Ni compte, ni statistiques, ni publicité.</span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4.5 4.5L19 7"/></svg><span><b>En direct.</b> Le téléphone parle directement à vos serveurs, sans intermédiaire.</span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4.5 4.5L19 7"/></svg><span><b>Secrets protégés.</b> Mots de passe et jetons dans le trousseau d'iOS ou chiffrés par le coffre de clés d'Android.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4.5 4.5L19 7"/></svg><span><b>Nothing collected.</b> No account, no analytics, no ads.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4.5 4.5L19 7"/></svg><span><b>Direct.</b> Your phone talks straight to your servers, with nothing in between.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4.5 4.5L19 7"/></svg><span><b>Secrets kept safe.</b> Passwords and tokens live in the iOS Keychain, or are encrypted by the Android Keystore.</span></li>
       </ul>
-      <p style="margin-top:22px"><a class="ghost" href="confidentialite.html">Politique de confidentialité →</a></p></div>
+      <p style="margin-top:22px"><a class="ghost" href="confidentialite.html">Privacy policy →</a></p></div>
   </div>
 </section>
 
 <!-- ============ Bientôt ============ -->
 <section id="bientot">
   <div class="wrap">
-    <div class="head reveal"><div class="kicker">Bientôt</div><h2>Et ce n'est<br><span class="grad">qu'un début.</span></h2>
-      <p class="lead">Les prochaines fonctions de ClassicPod. Les priorités évoluent selon vos retours.</p></div>
+    <div class="head reveal"><div class="kicker">Coming soon</div><h2>And this is<br><span class="grad">just the beginning.</span></h2>
+      <p class="lead">What's next for ClassicPod. Priorities change with your feedback.</p></div>
     <div class="grid">
       <a class="card tilt reveal" href="feuille-de-route.html#android"><i class="glare"></i><div class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="3"/><circle cx="12" cy="13" r="3.2"/><path d="M10.5 5.5h3"/></svg></div>
-        <h3>Android</h3><p>Déjà prêt : la même molette sur votre téléphone Android, bientôt sur Google Play.</p></a>
+        <h3>Android</h3><p>Already done: the same click wheel on your Android phone, coming soon to Google Play.</p></a>
       <a class="card tilt reveal d1" href="feuille-de-route.html#spotify"><i class="glare"></i><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M7.5 10c3-1 6-1 9 .5M8 13c2.5-.7 5-.6 7.5.5M8.5 16c2-.5 4-.4 6 .4"/></svg></div>
-        <h3>Spotify</h3><p>Déjà en test : votre bibliothèque Spotify à la molette, dès l'accord de Spotify.</p></a>
+        <h3>Spotify</h3><p>Already in testing: your Spotify library on the click wheel, as soon as Spotify gives the green light.</p></a>
       <a class="card tilt reveal d2" href="feuille-de-route.html#apple-music"><i class="glare"></i><div class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></div>
-        <h3>Apple Music</h3><p>Votre bibliothèque et le catalogue Apple Music, avec le lecteur officiel d'Apple.</p></a>
+        <h3>Apple Music</h3><p>Your library and the Apple Music catalog, played by Apple's own player.</p></a>
       <a class="card tilt reveal" href="feuille-de-route.html#personnalisation"><i class="glare"></i><div class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/></svg></div>
-        <h3>Personnalisation</h3><p>Icônes, corps, molette, couleurs et thèmes complets à votre image.</p></a>
+        <h3>Customization</h3><p>Icons, body, wheel, colors and full themes that look just like you.</p></a>
       <a class="card tilt reveal d1" href="feuille-de-route.html#widgets"><i class="glare"></i><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/></svg></div>
-        <h3>Widgets</h3><p>« En cours » et vos favoris sur l'écran d'accueil et l'écran verrouillé.</p></a>
+        <h3>Widgets</h3><p>Now Playing and your favorites on the Home Screen and the Lock Screen.</p></a>
       <a class="card tilt reveal d2" href="feuille-de-route.html#import"><i class="glare"></i><div class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 7v7m0 0-3-3m3 3 3-3"/></svg></div>
-        <h3>Votre musique</h3><p>Importez vos fichiers depuis l'app Fichiers ou par une page web, sans serveur.</p></a>
+        <h3>Your own music</h3><p>Import your files from the Files app or through a web page, no server needed.</p></a>
     </div>
-    <p style="text-align:center;margin-top:30px"><a class="ghost" href="feuille-de-route.html">Voir la feuille de route →</a></p>
+    <p style="text-align:center;margin-top:30px"><a class="ghost" href="feuille-de-route.html">See the roadmap →</a></p>
   </div>
 </section>
 
 <!-- ============ Appel final ============ -->
 <section style="padding-top:40px">
   <div class="wrap"><div class="final reveal">
-    <h2>Remettez la musique<br><span class="grad">au bout des doigts.</span></h2>
-    <p class="lead">ClassicPod est disponible sur l'App Store, pour iPhone (iOS 17 ou plus récent), gratuitement.
-      Pour Android (8.0 ou plus récent), il arrive bientôt sur Google Play.</p>
-    <a class="store" href="https://apps.apple.com/app/id6847197879" target="_blank" rel="noopener" data-store aria-label="Télécharger dans l'App Store">
+    <h2>Put your music back<br><span class="grad">at your fingertips.</span></h2>
+    <p class="lead">ClassicPod is available for free on the App Store, for iPhone (iOS 17 or later).
+      For Android (8.0 or later), it's coming soon to Google Play.</p>
+    <a class="store" href="https://apps.apple.com/app/id6847197879" target="_blank" rel="noopener" data-store aria-label="Download on the App Store">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.54 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.52zM14.2 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.68-.92 2.67.97.08 1.96-.49 2.56-1.22z"/></svg>
-      <span><small>Télécharger dans</small><b>l'App Store</b></span>
+      <span><small>Download on the</small><b>App Store</b></span>
     </a>
-    <a class="store play" data-platform="android" href="#" aria-label="ClassicPod sur Google Play">
+    <a class="store play" data-platform="android" href="#" aria-label="ClassicPod on Google Play">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3.2v17.6c0 .7.8 1.2 1.4.8l14.3-8.8c.6-.4.6-1.2 0-1.6L6.4 2.4C5.8 2 5 2.5 5 3.2z"/></svg>
-      <span><small>Bientôt sur</small><b>Google Play</b></span>
+      <span><small>Coming soon on</small><b>Google Play</b></span>
     </a>
   </div></div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>© 2026 sadjo — ClassicPod n'est affilié ni à Apple, ni à Google, ni à Synology, ni à Spotify, ni aux projets Subsonic, Navidrome, Jellyfin ou Emby.</span>
-    <span class="fl"><a href="documentation.html">Mode d'emploi</a><a href="feuille-de-route.html">Feuille de route</a><a href="assistance.html">Assistance</a><a href="confidentialite.html">Confidentialité</a><a href="https://github.com/sadjo/classicpod">GitHub</a></span>
+    <span>© 2026 sadjo — ClassicPod is not affiliated with Apple, Google, Synology, Spotify, or the Subsonic, Navidrome, Jellyfin or Emby projects.</span>
+    <span class="fl"><a href="documentation.html">User guide</a><a href="feuille-de-route.html">Roadmap</a><a href="assistance.html">Support</a><a href="confidentialite.html">Privacy</a><a href="https://github.com/sadjo/classicpod">GitHub</a></span>
   </div>
 </footer>
 
 <script>
 /* ===== Réglages ===== */
-const APP_STORE_URL = "https://apps.apple.com/app/id6847197879";   // fiche de l'App Store
+const APP_STORE_URL = "https://apps.apple.com/app/id6847197879";   // App Store listing
 const GOOGLE_PLAY_URL = "";   // fiche Google Play (vide tant que l'app n'est pas publiée : bouton « Bientôt sur »)
 
 /* ===== Thème clair / sombre (suit l'appareil, mémorisé si possible) ===== */
@@ -439,9 +459,9 @@ tb.onclick = () => { const t = root.dataset.theme === 'light' ? 'dark' : 'light'
 document.querySelectorAll('.store').forEach(b => {
   const android = b.dataset.platform === 'android';
   const url = android ? GOOGLE_PLAY_URL : APP_STORE_URL;
-  if (url) { b.href = url; b.target = '_blank'; b.rel = 'noopener'; if (android) b.querySelector('small').textContent = 'Disponible sur' }
-  else { b.querySelector('small').textContent = android ? 'Bientôt sur' : 'Bientôt dans';
-    b.onclick = e => { e.preventDefault(); toast(android ? "ClassicPod arrive bientôt sur Google Play" : "ClassicPod arrive bientôt sur l'App Store") } }
+  if (url) { b.href = url; b.target = '_blank'; b.rel = 'noopener'; if (android) b.querySelector('small').textContent = 'Get it on' }
+  else { b.querySelector('small').textContent = android ? 'Coming soon on' : 'Coming soon on the';
+    b.onclick = e => { e.preventDefault(); toast(android ? "ClassicPod is coming soon to Google Play" : "ClassicPod is coming soon to the App Store") } }
 });
 function toast(m){ const t = document.createElement('div'); t.className='mock'; t.style.cssText='left:50%;translate:-50% 0;bottom:24px';
   t.textContent = m; document.body.append(t); setTimeout(()=>t.remove(), 2600) }
@@ -467,12 +487,12 @@ addEventListener('scroll', () => { const p = Math.min(scrollY / innerHeight, 1);
 
 /* ===== Données fictives ===== */
 const ALBUMS = [
-  {t:'Nuits électriques', a:'Les Satellites', c:'art3', l:'#e8612c'}, {t:'Horizon Sud', a:'Clara Vence', c:'art1', l:'#f0743e'},
-  {t:'Vinyle bleu', a:'Orchestre du Port', c:'art2', l:'#2f6fd1'}, {t:'Les Marées', a:'Mira & Léon', c:'art8', l:'#fb7185'},
-  {t:'Néons', a:'Kilomètre Zéro', c:'art5', l:'#7c3aed'}, {t:'Forêt claire', a:'Anouk Delorme', c:'art4', l:'#22c55e'},
-  {t:'Rayures', a:'Les Pastilles', c:'art6', l:'#e8612c'}, {t:'Minuit', a:'Saxo Noir', c:'art7', l:'#f59e0b'},
+  {t:'Electric Nights', a:'The Satellites', c:'art3', l:'#e8612c'}, {t:'Southern Skies', a:'Clara Vence', c:'art1', l:'#f0743e'},
+  {t:'Blue Vinyl', a:'Harbor Orchestra', c:'art2', l:'#2f6fd1'}, {t:'Tides', a:'Mira & Leon', c:'art8', l:'#fb7185'},
+  {t:'Neon Lights', a:'Mile Zero', c:'art5', l:'#7c3aed'}, {t:'Bright Forest', a:'Anouk Delorme', c:'art4', l:'#22c55e'},
+  {t:'Stripes', a:'The Pastels', c:'art6', l:'#e8612c'}, {t:'Midnight', a:'Black Sax', c:'art7', l:'#f59e0b'},
 ];
-const TRACKS = ['Ouverture', 'Lumières de la ville', 'Route 7', 'Après la pluie', 'Dernier métro', 'Aube'];
+const TRACKS = ['Overture', 'City Lights', 'Route 7', 'After the Rain', 'Last Train Home', 'Daybreak'];
 const ICON = {
   star:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
   phone:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 8v6m0 0-2.5-2.5M12 14l2.5-2.5"/></svg>',
@@ -489,17 +509,17 @@ let stack = [], playing = {album:ALBUMS[0], track:0, on:false, pos:0}, npTimer =
 
 const screens = {
   home: () => ({title:'ClassicPod', items:[
-    {t:'Favoris', ic:ICON.star, d:'3', go:'favs'}, {t:"Sur l'iPhone", ic:ICON.phone, d:'48', go:'albums'},
+    {t:'Favorites', ic:ICON.star, d:'3', go:'favs'}, {t:'On iPhone', ic:ICON.phone, d:'48', go:'albums'},
     {t:'Synology', ic:ICON.nas, go:'source'}, {t:'Navidrome', ic:ICON.srv, go:'source'}, {t:'Jellyfin', ic:ICON.wave, go:'source'},
-    {t:'En cours', ic:ICON.play, go:'np'}, {t:'Réglages', ic:ICON.gear, go:'settings'}]}),
-  source: () => ({title:'Synology', items:[{t:'Artistes', go:'albums'}, {t:'Albums', go:'albums'}, {t:'Morceaux', go:'tracks'},
-    {t:'Playlists', go:'favs'}, {t:'Rechercher'}]}),
-  favs: () => ({title:'Favoris', items:ALBUMS.slice(0,3).map(a => ({t:a.t, d:'', badge:'ALBUM', album:a, go:'tracks'}))}),
+    {t:'Now Playing', ic:ICON.play, go:'np'}, {t:'Settings', ic:ICON.gear, go:'settings'}]}),
+  source: () => ({title:'Synology', items:[{t:'Artists', go:'albums'}, {t:'Albums', go:'albums'}, {t:'Songs', go:'tracks'},
+    {t:'Playlists', go:'favs'}, {t:'Search'}]}),
+  favs: () => ({title:'Favorites', items:ALBUMS.slice(0,3).map(a => ({t:a.t, d:'', badge:'ALBUM', album:a, go:'tracks'}))}),
   albums: () => ({title:'Albums', flow:true, items:ALBUMS.map(a => ({t:a.t, album:a, go:'tracks'}))}),
-  tracks: (ctx) => { const a = ctx || ALBUMS[0]; return {title:a.t, items:[{t:'▶ Tout lire', d:String(TRACKS.length), play:[a,0]}]
+  tracks: (ctx) => { const a = ctx || ALBUMS[0]; return {title:a.t, items:[{t:'▶ Play All', d:String(TRACKS.length), play:[a,0]}]
     .concat(TRACKS.map((t,i) => ({t:(i+1)+'. '+t, d:['3:41','4:12','2:58','5:03','3:27','4:45'][i], badge: i<2 ? 'IPHONE' : '', play:[a,i]})))} },
-  settings: () => ({title:'Réglages', items:[{t:'Connexions', d:'3'}, {t:'Qualité'}, {t:'Apparence'}, {t:'Aide'}, {t:'À propos', d:'v1.0'}]}),
-  np: () => ({title:'En cours', np:true, items:[]}),
+  settings: () => ({title:'Settings', items:[{t:'Connections', d:'3'}, {t:'Quality'}, {t:'Appearance'}, {t:'Help'}, {t:'About', d:'v1.0'}]}),
+  np: () => ({title:'Now Playing', np:true, items:[]}),
 };
 
 function open(name, ctx){ const s = screens[name](ctx); s.sel = 0; s.name = name; s.ctx = ctx; stack.push(s); render(1) }
@@ -571,7 +591,7 @@ let auto = null, autoStep = 0;
 const script = [()=>step(1),()=>step(1),()=>step(1),()=>step(-1),()=>step(-1),()=>select(),()=>step(1),()=>select(),()=>step(1),()=>step(1),()=>step(-1),()=>select(),()=>step(1),()=>select(),
   ()=>{},()=>{},()=>back(),()=>back(),()=>back(),()=>{ while (stack.length > 1) stack.pop(); cur().sel = 0; render() }];
 function startAuto(){ if (auto) return; auto = setInterval(() => { if (document.hidden) return; script[autoStep++ % script.length]() }, 1100) }
-function stopAuto(){ clearInterval(auto); auto = null; document.getElementById('hint').innerHTML = 'À vous : <b>tournez</b>, <b>appuyez</b>, <b>MENU</b> pour revenir' }
+function stopAuto(){ clearInterval(auto); auto = null; document.getElementById('hint').innerHTML = 'Your turn: <b>turn</b>, <b>press</b>, <b>MENU</b> to go back' }
 setInterval(() => { if (!auto && Date.now() - idle > 15000) { autoStep = 0; while (stack.length > 1) stack.pop(); cur().sel = 0; render(); startAuto() } }, 3000);
 
 open('home'); setTimeout(startAuto, 1800);

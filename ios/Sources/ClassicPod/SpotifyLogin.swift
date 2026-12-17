@@ -21,28 +21,24 @@ struct SpotifyLoginSheet: View {
                     Section {
                         TextField("Client ID", text: $clientID)
                             .textInputAutocapitalization(.never).autocorrectionDisabled().font(.system(.body, design: .monospaced))
-                    } header: { Text("App Spotify") } footer: {
-                        Text("""
-                        Une fois : sur developer.spotify.com → Dashboard → Create app. Redirect URI : \(SpotifyAuth.redirectURI) \
-                        (exactement), API : Web API et iOS, iOS app bundle : \(Bundle.main.bundleIdentifier ?? ""). \
-                        Copiez ici le « Client ID » (pas de secret nécessaire).
-                        """)
+                    } header: { Text(tr("App Spotify")) } footer: {
+                        Text(tr("Une fois : sur developer.spotify.com → Dashboard → Create app. Redirect URI : {0} (exactement), API : Web API et iOS, iOS app bundle : {1}. Copiez ici le « Client ID » (pas de secret nécessaire).", SpotifyAuth.redirectURI, Bundle.main.bundleIdentifier ?? ""))
                     }
                 }
                 Section {
-                    Text("La page de connexion de Spotify s'ouvre ; acceptez l'accès à votre bibliothèque et à la commande de la lecture.")
+                    Text(tr("La page de connexion de Spotify s'ouvre ; acceptez l'accès à votre bibliothèque et à la commande de la lecture."))
                 } footer: {
-                    Text("La lecture se fait dans l'app Spotify, pilotée par ClassicPod : compte Premium requis, app Spotify installée.")
+                    Text(tr("La lecture se fait dans l'app Spotify, pilotée par ClassicPod : compte Premium requis, app Spotify installée."))
                 }
                 if let message { Section { Text(message).foregroundStyle(.red) } }
                 Section {
-                    Button("Se connecter à Spotify") { start() }
+                    Button(tr("Se connecter à Spotify")) { start() }
                         .disabled(busy || (SpotifyAuth.bundledClientID == nil && clientID.trimmingCharacters(in: .whitespaces).count < 20))
                 }
             }
             .navigationTitle("Spotify")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { model.afterLogin = nil; model.sheet = nil } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { model.afterLogin = nil; model.sheet = nil } } }
             .overlay { if busy { ProgressView() } }
         }
         .onAppear { if clientID.isEmpty { clientID = SpotifyAuth.bundledClientID ?? model.connection(connectionID)?.config.clientID ?? "" } }
@@ -53,7 +49,7 @@ struct SpotifyLoginSheet: View {
         busy = true; message = nil
         Task {
             do { try await model.spotifyLogin(clientID: id, connectionID: connectionID) }
-            catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin { message = "Connexion annulée" }
+            catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin { message = tr("Connexion annulée") }
             catch { message = error.localizedDescription }
             busy = false
         }
@@ -72,7 +68,7 @@ final class WebAuth: NSObject, ASWebAuthenticationPresentationContextProviding {
         defer { current = nil }
         return try await withCheckedThrowingContinuation { cont in
             let s = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { url, error in
-                if let url { cont.resume(returning: url) } else { cont.resume(throwing: error ?? SourceError.message("Connexion interrompue")) }
+                if let url { cont.resume(returning: url) } else { cont.resume(throwing: error ?? SourceError.message(tr("Connexion interrompue"))) }
             }
             s.presentationContextProvider = w
             s.prefersEphemeralWebBrowserSession = false
@@ -106,10 +102,10 @@ extension AppModel {
                                                scheme: SpotifyAuth.appScheme)
         let q = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         if let err = q.first(where: { $0.name == "error" })?.value {
-            throw SourceError.message(err == "access_denied" ? "Accès refusé sur Spotify." : "Spotify : \(err)")
+            throw SourceError.message(err == "access_denied" ? tr("Accès refusé sur Spotify.") : tr("Spotify : {0}", err))
         }
         guard q.first(where: { $0.name == "state" })?.value == state, let code = q.first(where: { $0.name == "code" })?.value else {
-            throw SourceError.message("Réponse de Spotify invalide.")
+            throw SourceError.message(tr("Réponse de Spotify invalide."))
         }
         let refresh = try await SpotifyAuth.exchange(code: code, verifier: verifier, clientID: clientID)
         // Nom du compte (vérifie aussi que l'API répond avec ce jeton).
@@ -119,7 +115,7 @@ extension AppModel {
         // Lecture pilotée (App Remote) : Spotify Premium exigé ; avec un compte gratuit, Spotify impose la lecture
         // aléatoire et interdit la plupart des commandes.
         if (me["product"] as? String).map({ $0 != "premium" }) ?? false {
-            throw SourceError.message("ClassicPod demande un compte Spotify Premium. Spotify Premium permet de lire n'importe quel titre, sans publicité : essai gratuit sur spotify.com/premium.")
+            throw SourceError.message(tr("ClassicPod demande un compte Spotify Premium. Spotify Premium permet de lire n'importe quel titre, sans publicité : essai gratuit sur spotify.com/premium."))
         }
         if let c = connection(connectionID) {
             Keychain.set(c.secretKey("token"), refresh)

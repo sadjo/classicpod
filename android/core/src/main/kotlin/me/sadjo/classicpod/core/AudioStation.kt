@@ -21,20 +21,35 @@ import java.net.URI
 /** Journal de diagnostic (erreurs de l'API, sans la session) : branché par l'app sur son journal. */
 object AudioStationLog { @Volatile var write: (String) -> Unit = {} }
 
-sealed class AudioStationError(message: String) : Exception(message) {
+/** Erreurs d'Audio Station. Message calculé à la lecture (traduit dans la langue de l'interface). */
+sealed class AudioStationError : Exception() {
     /** Code de vérification (double authentification) demandé. */
-    data object OtpRequired : AudioStationError("Code de vérification demandé.")
-    data object WrongOTP : AudioStationError("Code de vérification incorrect.")
-    data object WrongCredentials : AudioStationError("Identifiant ou mot de passe incorrect.")
-    data object AccountDisabled : AudioStationError("Ce compte DSM est désactivé.")
-    data object PermissionDenied : AudioStationError("Ce compte n'a pas accès à Audio Station.")
-    data object IpBlocked : AudioStationError("Adresse IP bloquée par DSM (trop d'échecs).")
+    data object OtpRequired : AudioStationError()
+    data object WrongOTP : AudioStationError()
+    data object WrongCredentials : AudioStationError()
+    data object AccountDisabled : AudioStationError()
+    data object PermissionDenied : AudioStationError()
+    data object IpBlocked : AudioStationError()
     /** Session expirée ou inconnue : reconnexion nécessaire. */
-    data object NotLoggedIn : AudioStationError("Session expirée : reconnexion nécessaire.")
-    data object BadAddress : AudioStationError("Adresse du serveur invalide.")
-    data class Http(val code: Int) : AudioStationError("Le serveur a répondu HTTP $code.")
-    data class Api(val api: String, val code: Int) : AudioStationError("Erreur $code de $api.")
-    data class Decoding(val detail: String) : AudioStationError("Réponse inattendue : $detail")
+    data object NotLoggedIn : AudioStationError()
+    data object BadAddress : AudioStationError()
+    data class Http(val code: Int) : AudioStationError()
+    data class Api(val api: String, val code: Int) : AudioStationError()
+    data class Decoding(val detail: String) : AudioStationError()
+
+    override val message: String get() = when (this) {
+        OtpRequired -> tr("Code de vérification demandé.")
+        WrongOTP -> tr("Code de vérification incorrect.")
+        WrongCredentials -> tr("Identifiant ou mot de passe incorrect.")
+        AccountDisabled -> tr("Ce compte DSM est désactivé.")
+        PermissionDenied -> tr("Ce compte n'a pas accès à Audio Station.")
+        IpBlocked -> tr("Adresse IP bloquée par DSM (trop d'échecs).")
+        NotLoggedIn -> tr("Session expirée : reconnexion nécessaire.")
+        BadAddress -> tr("Adresse du serveur invalide.")
+        is Http -> tr("Le serveur a répondu HTTP {0}.", code)
+        is Api -> tr("Erreur {0} de {1}.", code, api)
+        is Decoding -> tr("Réponse inattendue : {0}", detail)
+    }
 
     companion object {
         /** Codes d'erreur de SYNO.API.Auth. */
@@ -54,12 +69,12 @@ sealed class AudioStationError(message: String) : Exception(message) {
 
 @Serializable
 data class Artist(val name: String = "") {
-    val displayName: String get() = name.ifEmpty { "Artiste inconnu" }
+    val displayName: String get() = name.ifEmpty { tr("Artiste inconnu") }
 }
 
 @Serializable
 data class Genre(val name: String = "") {
-    val displayName: String get() = name.ifEmpty { "Genre inconnu" }
+    val displayName: String get() = name.ifEmpty { tr("Genre inconnu") }
 }
 
 @Serializable
@@ -70,7 +85,7 @@ data class Album(
     @SerialName("display_artist") val displayArtist: String? = null,
     val year: Int? = null,
 ) {
-    val displayName: String get() = name.ifEmpty { "Album inconnu" }
+    val displayName: String get() = name.ifEmpty { tr("Album inconnu") }
     /** Artiste à afficher et à utiliser comme filtre « album_artist ». */
     val mainArtist: String get() = listOfNotNull(albumArtist, displayArtist, artist).firstOrNull { it.isNotEmpty() } ?: ""
 }
@@ -103,7 +118,7 @@ data class SongAdditional(
 @Serializable
 data class Song(val id: String, val title: String = "", val path: String? = null, val additional: SongAdditional? = null) {
     val displayTitle: String
-        get() = title.ifEmpty { path?.split('/')?.lastOrNull { it.isNotEmpty() } ?: "Sans titre" }
+        get() = title.ifEmpty { path?.split('/')?.lastOrNull { it.isNotEmpty() } ?: tr("Sans titre") }
     val artist: String get() = additional?.songTag?.artist ?: additional?.songTag?.albumArtist ?: ""
     val album: String get() = additional?.songTag?.album ?: ""
     val albumArtist: String get() = additional?.songTag?.albumArtist ?: ""
@@ -198,7 +213,7 @@ class AudioStationClient(
                 val o = v.obj() ?: return@mapNotNull null
                 k to ApiInfo(o.str("path"), o.int("maxVersion") ?: o.int("max_version") ?: 1)
             }.toMap()
-            if (found["SYNO.AudioStation.Song"] == null) throw AudioStationError.Decoding("Audio Station n'est pas installé sur ce NAS")
+            if (found["SYNO.AudioStation.Song"] == null) throw AudioStationError.Decoding(tr("Audio Station n'est pas installé sur ce NAS"))
             apis = found
         }
     }
@@ -231,8 +246,8 @@ class AudioStationClient(
             .post(formEncode(form).toRequestBody("application/x-www-form-urlencoded".toMediaType())).build()
         val env = parseObject(sendChecked(req).text)
         if (env["success"].bool() != true) throw AudioStationError.auth(env.obj("error")?.int("code") ?: 0)
-        val d = env.obj("data") ?: throw AudioStationError.Decoding("connexion sans données")
-        val newSid = d.str("sid").ifEmpty { throw AudioStationError.Decoding("connexion sans session") }
+        val d = env.obj("data") ?: throw AudioStationError.Decoding(tr("connexion sans données"))
+        val newSid = d.str("sid").ifEmpty { throw AudioStationError.Decoding(tr("connexion sans session")) }
         sid = newSid
         val did = d.str("did").ifEmpty { d.str("device_id") }.ifEmpty { null }
         return LoginResult(newSid, did ?: deviceID)
@@ -295,7 +310,7 @@ class AudioStationClient(
     suspend fun playlists(): List<Playlist> {
         val d = call("SYNO.AudioStation.Playlist", "list", mapOf("library" to library, "offset" to "0", "limit" to "5000"))
         // Liste prédéfinie __SYNO_AUDIO_SHARED_SONGS__ : nom affiché par Audio Station.
-        return page(d, "playlists", Playlist.serializer(), 0).items.map { if (it.isPredefined) it.copy(name = "Morceaux partagés") else it }
+        return page(d, "playlists", Playlist.serializer(), 0).items.map { if (it.isPredefined) it.copy(name = tr("Morceaux partagés")) else it }
     }
 
     suspend fun playlist(id: String): Playlist {
@@ -366,7 +381,7 @@ class AudioStationClient(
 
     private suspend fun fetch(url: String, api: String): kotlinx.serialization.json.JsonElement? {
         val res = sendChecked(Request.Builder().url(url).build())
-        val env = parseElement(res.text)?.obj() ?: throw AudioStationError.Decoding("$api : réponse illisible")
+        val env = parseElement(res.text)?.obj() ?: throw AudioStationError.Decoding(tr("{0} : réponse illisible", api))
         if (env["success"].bool() != true) {
             val code = env.obj("error")?.int("code") ?: 0
             if (code in listOf(105, 106, 107, 119)) { sid = null; throw AudioStationError.NotLoggedIn }
@@ -431,9 +446,9 @@ class AudioStationSource(override val id: String, val client: AudioStationClient
     fun track(s: Song) = Track(ItemID(id, s.id), s.displayTitle, s.artist, s.album, s.albumArtist, s.track, s.disc, s.duration,
         s.rating, CoverRef(id, CoverRef.Kind.track, s.id, s.album.ifEmpty { s.displayTitle }))
     fun playlistItem(p: Playlist): PlaylistItem {
-        val badge = if (p.isPredefined) "SYNO" else if (p.isSmart) "AUTO" else if (p.isShared) "PARTAGÉE" else "PERSO"
+        val badge = if (p.isPredefined) "SYNO" else if (p.isSmart) tr("AUTO") else if (p.isShared) tr("PARTAGÉE") else tr("PERSO")
         return PlaylistItem(ItemID(id, p.id), p.name, badge = badge, canDelete = !p.isPredefined,
-            lockedReason = if (p.isPredefined) "Liste prédéfinie d'Audio Station : non supprimable" else null)
+            lockedReason = if (p.isPredefined) tr("Liste prédéfinie d'Audio Station : non supprimable") else null)
     }
 
     /** Erreurs d'Audio Station → erreurs communes (session expirée = se reconnecter). */
@@ -481,7 +496,7 @@ class AudioStationSource(override val id: String, val client: AudioStationClient
             if (!playlistGone(e)) throw e
             // Playlist recréée sous un autre identifiant (fichiers déplacés entre bibliothèques) : retrouvée par son nom.
             val n = client.playlists().firstOrNull { it.id != playlist.id.raw && it.name.lowercase() == playlist.name.lowercase() }
-                ?: throw SourceError.Message("Cette playlist n'existe plus sur le serveur.")
+                ?: throw SourceError.Message(tr("Cette playlist n'existe plus sur le serveur."))
             client.playlist(n.id).songs.map(::track)
         }
     }
@@ -532,7 +547,7 @@ class AudioStationSource(override val id: String, val client: AudioStationClient
     override suspend fun setRating(track: Track, rating: Int) { call { client.setRating(track.id.raw, rating) } }
 
     override suspend fun deletePlaylist(playlist: PlaylistItem) {
-        if (!playlist.canDelete) throw SourceError.Message(playlist.lockedReason ?: "Playlist non supprimable")
+        if (!playlist.canDelete) throw SourceError.Message(playlist.lockedReason ?: tr("Playlist non supprimable"))
         call { client.deletePlaylist(playlist.id.raw) }
     }
 }

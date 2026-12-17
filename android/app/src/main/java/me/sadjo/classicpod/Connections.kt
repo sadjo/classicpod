@@ -27,6 +27,7 @@ import me.sadjo.classicpod.core.StreamQuality
 import me.sadjo.classicpod.core.StreamSource
 import me.sadjo.classicpod.core.SubsonicSource
 import me.sadjo.classicpod.core.Track
+import me.sadjo.classicpod.core.tr
 
 // Connexions de l'app (port de ios/Sources/ClassicPod/Connections.swift).
 
@@ -180,7 +181,7 @@ private suspend fun verifyServer(kind: SourceKind, url: String, account: String,
             }
             else -> throw SourceError.Unsupported
         }
-    } catch (e: SourceError.NeedsLogin) { throw SourceError.Message("Identifiant ou mot de passe incorrect.") }
+    } catch (e: SourceError.NeedsLogin) { throw SourceError.Message(tr("Identifiant ou mot de passe incorrect.")) }
 
 suspend fun AppModel.createServer(kind: SourceKind, name: String, url: String, account: String, password: String) {
     val cfg = SourceConfig(kind = kind, name = name.trim(), url = url, account = account)
@@ -198,7 +199,7 @@ suspend fun AppModel.loginServer(c: Connection, account: String, password: Strin
 
 fun AppModel.loginDone(c: Connection) {
     sheet = null
-    show("Connecté à « ${c.name} »")
+    show(tr("Connecté à « {0} »", c.name))
     refreshAll()
     val a = afterLogin; afterLogin = null
     a?.invoke()
@@ -210,7 +211,7 @@ fun AppModel.logout(c: Connection) {
     c.forgetSecrets()
     c.rebuild()
     dataCache.clear()
-    show("Déconnecté de « ${c.name} »")
+    show(tr("Déconnecté de « {0} »", c.name))
     refreshAll()
 }
 
@@ -219,7 +220,7 @@ fun AppModel.addConnection(c: Connection) {
     connections.add(c)
     saveConnections()
     sheet = null
-    show("« ${c.name} » ajoutée à l'accueil")
+    show(tr("« {0} » ajoutée à l'accueil", c.name))
     refreshAll()
     scope.launch { checkHealth(c) }
 }
@@ -233,7 +234,7 @@ fun AppModel.removeConnection(c: Connection) {
     updateSettings { s -> s.copy(playlistOrders = s.playlistOrders.filterKeys { !it.startsWith(c.id + "|") }) }
     saveConnections()
     dataCache.clear()
-    show("« ${c.name} » supprimée")
+    show(tr("« {0} » supprimée", c.name))
 }
 
 fun AppModel.moveConnectionUp(c: Connection) {
@@ -241,7 +242,7 @@ fun AppModel.moveConnectionUp(c: Connection) {
     if (i <= 0) return
     val x = connections.removeAt(i); connections.add(i - 1, x)
     saveConnections()
-    show("Ordre enregistré")
+    show(tr("Ordre enregistré"))
 }
 
 /** Nouvelle adresse (vérifiée avant) ; la session est oubliée si l'adresse change. */
@@ -252,7 +253,7 @@ suspend fun AppModel.setAddress(c: Connection, url: String) {
     c.rebuild()
     saveConnections()
     sheet = null
-    show(if (c.connected) "Adresse enregistrée" else "Adresse enregistrée — reconnectez-vous")
+    show(if (c.connected) tr("Adresse enregistrée") else tr("Adresse enregistrée — reconnectez-vous"))
     refreshAll()
 }
 
@@ -262,7 +263,7 @@ fun AppModel.setPersonalOnly(c: Connection, on: Boolean) {
     c.rebuild()
     saveConnections()
     dataCache.clear()                      // listes déjà vues : recalculées avec le nouveau filtre
-    show(if (on) "« ${c.name} » : espace personnel seulement" else "« ${c.name} » : espaces personnel et partagé")
+    show(if (on) tr("« {0} » : espace personnel seulement", c.name) else tr("« {0} » : espaces personnel et partagé", c.name))
     refreshAll()
 }
 

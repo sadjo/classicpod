@@ -1,99 +1,103 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClassicPod — documentation</title>
+<title>ClassicPod — user guide</title>
+<meta name="description" content="ClassicPod user guide: the click wheel, adding a connection (Synology, Subsonic, Jellyfin), Settings, Android and troubleshooting.">
+<link rel="alternate" hreflang="en" href="https://sadjo.github.io/classicpod/documentation.html">
+<link rel="alternate" hreflang="fr" href="https://sadjo.github.io/classicpod/fr/documentation.html">
+<link rel="alternate" hreflang="x-default" href="https://sadjo.github.io/classicpod/documentation.html">
 <link rel="stylesheet" href="style.css">
 <script src="theme.js"></script>
 </head>
 <body>
 <header>
   <a class="logo" href="./"><span class="wheel"></span>ClassicPod</a>
-  <nav><a href="./">Accueil</a><a href="documentation.html">Mode d'emploi</a><a href="feuille-de-route.html">Feuille de route</a><a href="assistance.html">Assistance</a><a href="confidentialite.html">Confidentialité</a><a href="https://github.com/sadjo/classicpod">GitHub</a></nav>
+  <nav><a href="./">Home</a><a href="documentation.html">User guide</a><a href="feuille-de-route.html">Roadmap</a><a href="assistance.html">Support</a><a href="confidentialite.html">Privacy</a><a href="https://github.com/sadjo/classicpod">GitHub</a></nav>
+  <a class="lang" href="fr/documentation.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('cp-lang','fr')}catch(e){}">Français</a>
 </header>
 <main class="doc">
-  <p>ClassicPod existe pour <b>iPhone</b> (iOS 17 ou plus récent, App Store) et pour <b>Android</b> (8.0 ou plus récent,
-    bientôt sur Google Play). Les deux versions ont la même molette, les mêmes écrans et les mêmes connexions ; les
-    différences propres à Android sont signalées ci-dessous.</p>
-  <h2>Prise en main</h2>
+  <p>ClassicPod is available for <b>iPhone</b> (iOS 17 or later, App Store) and for <b>Android</b> (8.0 or later,
+    coming soon to Google Play). Both versions have the same click wheel, the same screens and the same connections;
+    anything specific to Android is pointed out below.</p>
+  <h2>Getting started</h2>
   <ul>
-    <li><b>Tourner la molette</b> : défiler (un cran vibré par ligne). <b>Bouton central</b> : choisir ; <b>maintenu</b> : actions (favoris, note, suppression).</li>
-    <li><b>MENU</b> : écran précédent ; <b>maintenu</b> : retour à l'accueil. <b>▶❚❚</b> : lecture / pause ; <b>maintenu</b> : « En cours ».</li>
-    <li><b>Au doigt</b> : toucher une ligne, glisser pour défiler (règle alphabétique à droite), glisser les pochettes du carrousel.</li>
-    <li><b>En cours</b> : le bouton central passe d'Avancement à Volume, Aléatoire, Répétition ; la molette règle le choix.
-      Toucher la pochette : pause ; la glisser : titre suivant ou précédent.</li>
+    <li><b>Turn the wheel</b>: scroll (one haptic click per row). <b>Center button</b>: select; <b>press and hold</b>: actions (favorites, rating, delete).</li>
+    <li><b>MENU</b>: previous screen; <b>press and hold</b>: back to the main menu. <b>▶❚❚</b>: play / pause; <b>press and hold</b>: Now Playing.</li>
+    <li><b>By touch</b>: tap a row, swipe to scroll (alphabet index on the right), swipe the covers in the carousel.</li>
+    <li><b>Now Playing</b>: the center button cycles through Position, Volume, Shuffle and Repeat; the wheel adjusts the
+      current one. Tap the cover to pause; swipe it for the next or previous song.</li>
   </ul>
 
-  <h2>Ajouter une connexion</h2>
-  <p>Réglages → Connexions → « + Ajouter une connexion ». L'adresse et les identifiants sont testés avant l'enregistrement ;
-    les secrets sont gardés sur le téléphone (trousseau de l'iPhone ; sur Android, chiffrés par le coffre de clés),
-    jamais ailleurs.</p>
+  <h2>Adding a connection</h2>
+  <p>Settings → Connections → “+ Add connection”. The address and credentials are tested before saving; secrets are
+    kept on your phone (iPhone Keychain; on Android, encrypted by the Keystore), and nowhere else.</p>
 
   <h3>Synology Audio Station</h3>
   <ul>
-    <li>Adresse de DSM (ex. <code>https://audio.exemple.fr</code>, ou <code>http://</code> sur le réseau local).</li>
-    <li>Compte DSM ayant accès à Audio Station. Avec la double authentification : code à 6 chiffres, puis
-      « Se souvenir de ce téléphone » (jeton d'appareil DSM). Le mot de passe n'est pas conservé.</li>
+    <li>Your DSM address (e.g. <code>https://audio.example.com</code>, or <code>http://</code> on your local network).</li>
+    <li>A DSM account with access to Audio Station. With two-factor authentication: the 6-digit code, then
+      “Remember this phone” (DSM device token). Your password is not stored.</li>
   </ul>
 
   <h3>Subsonic / OpenSubsonic (Navidrome, Airsonic, Gonic, Ampache…)</h3>
   <ul>
-    <li>Adresse du serveur, identifiant et mot de passe. Le mot de passe ne circule jamais en clair : un jeton salé est envoyé.</li>
-    <li>Notes (étoiles) enregistrées sur le serveur ; qualité de lecture transmise au serveur (transcodage MP3).</li>
+    <li>Server address, username and password. Your password never travels in plain text: a salted token is sent instead.</li>
+    <li>Ratings (stars) are saved on the server; the playback quality is passed on to the server (MP3 transcoding).</li>
   </ul>
 
   <h3>Jellyfin / Emby</h3>
   <ul>
-    <li>Adresse du serveur, identifiant et mot de passe ; seul le jeton d'accès est gardé.</li>
+    <li>Server address, username and password; only the access token is kept.</li>
   </ul>
 
-  <h3>Spotify (bientôt)</h3>
-  <p><i>La connexion Spotify arrivera dans une prochaine version, après l'accord de Spotify.</i></p>
-  <p>ClassicPod pilote l'app Spotify officielle : la musique est jouée par Spotify, ClassicPod affiche votre
-    bibliothèque et commande la lecture. <b>Compte Premium</b> et <b>app Spotify installée</b> requis.</p>
+  <h3>Spotify (coming soon)</h3>
+  <p><i>The Spotify connection will arrive in a future version, once Spotify gives its approval.</i></p>
+  <p>ClassicPod drives the official Spotify app: Spotify plays the music, while ClassicPod shows your library and
+    controls playback. Requires a <b>Premium account</b> and the <b>Spotify app installed</b>.</p>
   <ul>
-    <li><b>Connexion</b> : « Se connecter à Spotify » ouvre la page officielle de Spotify ; acceptez l'accès à votre
-      bibliothèque et à la commande de la lecture. Aucun mot de passe n'est gardé par ClassicPod.</li>
-    <li><b>Lecture</b> : si l'app Spotify n'est pas ouverte, ClassicPod la réveille, la lecture démarre et vous revenez
-      automatiquement dans ClassicPod. La file (album, playlist, aléatoire) reste celle de ClassicPod.</li>
-    <li><b>Pilotage direct</b> : tant que les deux apps tournent, l'écran « En cours » suit Spotify en temps réel et les
-      commandes (lecture, pause, suivant, précédent, avance) sont transmises directement à l'app Spotify.</li>
+    <li><b>Signing in</b>: “Sign in to Spotify” opens Spotify's official page; allow access to your library and to
+      playback control. ClassicPod never keeps a password.</li>
+    <li><b>Playback</b>: if the Spotify app isn't open, ClassicPod wakes it up, playback starts and you're brought back to
+      ClassicPod automatically. The queue (album, playlist, Shuffle) stays ClassicPod's.</li>
+    <li><b>Direct control</b>: while both apps are running, the Now Playing screen follows Spotify in real time and the
+      controls (play, pause, next, previous, seek) go straight to the Spotify app.</li>
   </ul>
-  <p>Les playlists créées par Spotify (Daily Mix, playlists éditoriales…) ne sont pas lisibles par les apps tierces :
-    elles sont signalées « ÉDITO » et s'ouvrent dans l'app Spotify par un appui long.</p>
+  <p>Playlists made by Spotify (Daily Mix, editorial playlists…) can't be played by third-party apps: they're marked
+    “EDITORIAL” and open in the Spotify app with a long press.</p>
 
-  <h2>Réglages</h2>
+  <h2>Settings</h2>
   <table>
-    <tr><th>Rubrique</th><th>Contenu</th></tr>
-    <tr><td>Connexions</td><td>ajout, adresse, nom, ordre de l'accueil, déconnexion, suppression, diagnostic</td></tr>
-    <tr><td>Qualité</td><td>lecture en Wi-Fi et en 4G / 5G (original, MP3 320, 192, 128)</td></tr>
-    <tr><td>Apparence</td><td>style, écran clair / sombre, couleurs du corps, de la molette et de la sélection, taille du texte,
-      carrousel, mode immersif (avec la batterie), sensibilité de la molette, vibrations, ordre des playlists</td></tr>
+    <tr><th>Section</th><th>What's inside</th></tr>
+    <tr><td>Connections</td><td>add, address, name, order on the main menu, sign out, delete, diagnostics</td></tr>
+    <tr><td>Quality</td><td>playback on Wi-Fi and on 4G / 5G (original, MP3 320, 192, 128)</td></tr>
+    <tr><td>Appearance</td><td>style, light / dark screen, colors of the body, the wheel and the selection, text size,
+      carousel, immersive mode (with the battery level), wheel sensitivity, haptics, playlist order</td></tr>
   </table>
 
-  <h2>Sur Android</h2>
+  <h2>On Android</h2>
   <ul>
-    <li>Le <b>bouton Retour</b> du téléphone fait comme MENU ; sur le menu principal, il referme l'app.</li>
-    <li>Sur une ligne, un <b>appui long au doigt</b> ouvre aussi ses actions (comme le bouton central maintenu).</li>
-    <li>La lecture continue en arrière-plan : <b>notification</b> avec titre, pochette, précédent, lecture / pause et suivant,
-      aussi sur l'écran verrouillé, dans les montres et avec les boutons du casque ou de la voiture (Bluetooth).</li>
-    <li>La molette « Volume » d'« En cours » règle le volume musique du téléphone, comme ses boutons.</li>
-    <li>« Sur le téléphone » remplace « Sur l'iPhone » : mêmes titres gardés pour l'écoute hors ligne.</li>
+    <li>The phone's <b>Back button</b> works like MENU; on the main menu, it closes the app.</li>
+    <li>On a row, a <b>long press with your finger</b> also opens its actions (just like holding the center button).</li>
+    <li>Playback keeps going in the background: a <b>notification</b> with the song, cover, previous, play / pause and next,
+      also on the lock screen, on watches and with headphone or car buttons (Bluetooth).</li>
+    <li>The Now Playing “Volume” wheel sets the phone's music volume, just like its buttons.</li>
+    <li>“On this phone” replaces “On iPhone”: the same songs kept for offline listening.</li>
   </ul>
 
-  <h2>Problèmes de connexion</h2>
+  <h2>Connection problems</h2>
   <ul>
-    <li>Accueil : ✓ en ligne, ⏳ lent, ⚠ injoignable, 🔒 identifiants à refaire. « Réessayer », « Diagnostic », « Modifier l'adresse ».</li>
-    <li>Une liste déjà vue reste affichée quand le service ne répond pas, avec un avertissement en tête.</li>
-    <li>Diagnostic : temps de réponse, identifiants, essai de lecture d'un titre, 20 dernières erreurs.</li>
-    <li>Serveur sur le réseau local (iPhone) : autorisez ClassicPod dans Réglages iOS → Confidentialité et sécurité → Réseau local.</li>
+    <li>Main menu: ✓ online, ⏳ slow, ⚠ unreachable, 🔒 sign in again. “Try again”, “Diagnostics”, “Change address”.</li>
+    <li>A list you've already opened stays on screen when the service doesn't answer, with a warning at the top.</li>
+    <li>Diagnostics: response time, credentials, a test playback of one song, the last 20 errors.</li>
+    <li>Server on your local network (iPhone): allow ClassicPod in iOS Settings → Privacy &amp; Security → Local Network.</li>
   </ul>
 
-  <h2>Aide et assistance</h2>
-  <p>Toute l'aide est aussi dans l'app : <b>Réglages → Aide</b>. Une question, un bug, une idée :
-    voir la page <a href="assistance.html">Assistance</a>. Pour compiler l'app ou comprendre son code :
-    le <a href="https://github.com/sadjo/classicpod/wiki">wiki</a>.</p>
+  <h2>Help and support</h2>
+  <p>All the help is in the app too: <b>Settings → Help</b>. A question, a bug, an idea:
+    see the <a href="assistance.html">Support</a> page. To build the app or dig into its code:
+    the <a href="https://github.com/sadjo/classicpod/wiki">wiki</a> (in French).</p>
 </main>
-<footer>© 2026 sadjo — tous droits réservés.</footer>
+<footer>© 2026 sadjo — all rights reserved.</footer>
 </body>
 </html>

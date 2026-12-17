@@ -42,7 +42,7 @@ extension Player {
                 self.save()
             } catch is SpotifyWaking {
                 // Pas une erreur : l'app Spotify s'ouvre pour lancer la lecture, puis rend la main à ClassicPod.
-                self.notice = "Ouverture de Spotify… retour automatique"
+                self.notice = tr("Ouverture de Spotify… retour automatique")
                 self.buffering = true
             } catch {
                 self.failed(error.localizedDescription)
@@ -64,7 +64,7 @@ extension Player {
         }
         guard let phone else {
             if !spotifyWoken { try wakeSpotify(uris) }
-            throw SourceError.message("Spotify ne répond pas sur cet iPhone : ouvrez l'app Spotify, puis appuyez au centre")
+            throw SourceError.message(tr("Spotify ne répond pas sur cet iPhone : ouvrez l'app Spotify, puis appuyez au centre"))
         }
         try await r.play(uris: uris, offset: 0, positionMs: positionMs, device: phone.id)
     }
@@ -81,7 +81,7 @@ extension Player {
         remoteRetryOnReturn = true
         guard let first = uris.first, SpotifyRemote.shared.wakeAndPlay(uri: first) else {
             remoteRetryOnReturn = false
-            throw SourceError.message("installez l'app Spotify sur l'iPhone : c'est elle qui joue la musique")
+            throw SourceError.message(tr("installez l'app Spotify sur l'iPhone : c'est elle qui joue la musique"))
         }
         throw SpotifyWaking()
     }
@@ -107,7 +107,7 @@ extension Player {
         }
         isPlaying = false
         if !spotifyWoken { try wakeSpotify(remoteURIs) }
-        throw SourceError.message("Spotify ne démarre pas sur cet iPhone : ouvrez l'app Spotify, puis appuyez au centre")
+        throw SourceError.message(tr("Spotify ne démarre pas sur cet iPhone : ouvrez l'app Spotify, puis appuyez au centre"))
     }
 
     /// Retour dans ClassicPod après l'ouverture de l'app Spotify. Si Spotify joue déjà le titre demandé (réveil par le
@@ -238,7 +238,7 @@ extension Player {
 
     /// Commande refusée par Spotify (compte gratuit, contenu restreint) : message de Spotify, rien n'est simulé.
     func restricted() {
-        errorNote?("Action non disponible. Spotify Premium permet de lire n'importe quel titre, sans publicité. Essai gratuit sur spotify.com/premium.")
+        errorNote?(tr("Action non disponible. Spotify Premium permet de lire n'importe quel titre, sans publicité. Essai gratuit sur spotify.com/premium."))
     }
 
     func remoteRepeat() {

@@ -37,11 +37,11 @@ public final class JellyfinSource: MusicSource, @unchecked Sendable {
         do { (data, resp) = try await session.data(for: req) }
         catch { throw SourceError.network(error) }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 401 || code == 400 { throw SourceError.message("Identifiant ou mot de passe incorrect.") }
+        if code == 401 || code == 400 { throw SourceError.message(tr("Identifiant ou mot de passe incorrect.")) }
         if code >= 500 { throw SourceError.server(code) }
         guard code == 200, let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let t = j["AccessToken"] as? String, let u = (j["User"] as? [String: Any])?["Id"] as? String else {
-            throw SourceError.message("Ce serveur ne répond pas comme Jellyfin ou Emby (HTTP \(code)).")
+            throw SourceError.message(tr("Ce serveur ne répond pas comme Jellyfin ou Emby (HTTP {0}).", code))
         }
         return (t, u)
     }
@@ -136,7 +136,7 @@ public final class JellyfinSource: MusicSource, @unchecked Sendable {
         try await items(["IncludeItemTypes": "Playlist", "SortBy": "SortName"]).map { p in
             let name = str(p["Name"])
             return PlaylistItem(id: ItemID(source: id, raw: str(p["Id"])), name: name, count: int(p["ChildCount"]),
-                                badge: "PERSO", canDelete: true, cover: image(str(p["Id"]), name, .playlist))
+                                badge: tr("PERSO"), canDelete: true, cover: image(str(p["Id"]), name, .playlist))
         }
     }
 

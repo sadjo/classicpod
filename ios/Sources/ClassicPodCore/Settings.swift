@@ -6,50 +6,51 @@ public struct BodyColor: Sendable { public let name: String; public let top: Str
 public struct WheelColor: Sendable { public let name: String; public let fill: String; public let ring: String; public let ink: String; public let dark: Bool }
 public struct AccentColor: Sendable { public let name: String; public let hex: String? }
 
+// Noms traduits à la lecture (propriétés calculées) : la langue est choisie au démarrage de l'app.
 public enum Palette {
-    public static let bodies: [BodyColor] = [
-        .init(name: "Graphite", top: "#3a3d42", bottom: "#1f2124"), .init(name: "Noir", top: "#232325", bottom: "#0b0b0c"),
-        .init(name: "Argent", top: "#e6e7e9", bottom: "#b4b7bc"), .init(name: "Blanc", top: "#fbfbf9", bottom: "#dcdcd8"),
-        .init(name: "Rouge", top: "#d23b43", bottom: "#8e1a22"), .init(name: "Bleu nuit", top: "#33487a", bottom: "#16213b"),
-        .init(name: "Vert sauge", top: "#a3b8a1", bottom: "#6b8170"), .init(name: "Rose poudré", top: "#efcdc9", bottom: "#c79a95"),
-        .init(name: "Or", top: "#ead7ad", bottom: "#bb9d66"), .init(name: "Orange", top: "#f39a4a", bottom: "#c8571c"),
-        .init(name: "Noir profond", top: "#0a0a0a", bottom: "#000000"),
-    ]
-    public static let wheels: [WheelColor] = [
-        .init(name: "Blanc", fill: "#f3f3f1", ring: "#d6d6d2", ink: "#a2a2a7", dark: false),
-        .init(name: "Gris clair", fill: "#d4d5d8", ring: "#b9babe", ink: "#6f7075", dark: false),
-        .init(name: "Argent", fill: "#c3c6ca", ring: "#a3a6ab", ink: "#f4f4f6", dark: false),
-        .init(name: "Anthracite", fill: "#2c2e32", ring: "#3e4146", ink: "#d7d8dc", dark: true),
-        .init(name: "Noir", fill: "#121314", ring: "#2a2b2e", ink: "#b8b8bd", dark: true),
-        .init(name: "Crème", fill: "#efe6d4", ring: "#d8ccb4", ink: "#9a8d74", dark: false),
-        .init(name: "Rouge", fill: "#b8262f", ring: "#8f1c24", ink: "#ffd7d9", dark: true),
-        .init(name: "Bleu", fill: "#2d4f8f", ring: "#203a6b", ink: "#d3e0ff", dark: true),
-        .init(name: "Nuit", fill: "#141517", ring: "#1b1c1f", ink: "#ffffff", dark: true),
-    ]
+    public static var bodies: [BodyColor] { [
+        .init(name: tr("Graphite"), top: "#3a3d42", bottom: "#1f2124"), .init(name: tr("Noir"), top: "#232325", bottom: "#0b0b0c"),
+        .init(name: tr("Argent"), top: "#e6e7e9", bottom: "#b4b7bc"), .init(name: tr("Blanc"), top: "#fbfbf9", bottom: "#dcdcd8"),
+        .init(name: tr("Rouge"), top: "#d23b43", bottom: "#8e1a22"), .init(name: tr("Bleu nuit"), top: "#33487a", bottom: "#16213b"),
+        .init(name: tr("Vert sauge"), top: "#a3b8a1", bottom: "#6b8170"), .init(name: tr("Rose poudré"), top: "#efcdc9", bottom: "#c79a95"),
+        .init(name: tr("Or"), top: "#ead7ad", bottom: "#bb9d66"), .init(name: tr("Orange"), top: "#f39a4a", bottom: "#c8571c"),
+        .init(name: tr("Noir profond"), top: "#0a0a0a", bottom: "#000000"),
+    ] }
+    public static var wheels: [WheelColor] { [
+        .init(name: tr("Blanc"), fill: "#f3f3f1", ring: "#d6d6d2", ink: "#a2a2a7", dark: false),
+        .init(name: tr("Gris clair"), fill: "#d4d5d8", ring: "#b9babe", ink: "#6f7075", dark: false),
+        .init(name: tr("Argent"), fill: "#c3c6ca", ring: "#a3a6ab", ink: "#f4f4f6", dark: false),
+        .init(name: tr("Anthracite"), fill: "#2c2e32", ring: "#3e4146", ink: "#d7d8dc", dark: true),
+        .init(name: tr("Noir"), fill: "#121314", ring: "#2a2b2e", ink: "#b8b8bd", dark: true),
+        .init(name: tr("Crème"), fill: "#efe6d4", ring: "#d8ccb4", ink: "#9a8d74", dark: false),
+        .init(name: tr("Rouge"), fill: "#b8262f", ring: "#8f1c24", ink: "#ffd7d9", dark: true),
+        .init(name: tr("Bleu"), fill: "#2d4f8f", ring: "#203a6b", ink: "#d3e0ff", dark: true),
+        .init(name: tr("Nuit"), fill: "#141517", ring: "#1b1c1f", ink: "#ffffff", dark: true),
+    ] }
     /// 0 = selon le style (bleu en Classique, orange en Moderne).
-    public static let accents: [AccentColor] = [
-        .init(name: "Selon le style", hex: nil), .init(name: "Bleu", hex: "#3d86d8"), .init(name: "Orange", hex: "#e8612c"),
-        .init(name: "Rouge", hex: "#d6343c"), .init(name: "Rose", hex: "#e0558f"), .init(name: "Violet", hex: "#8a4fd1"),
-        .init(name: "Vert", hex: "#2e9a5b"), .init(name: "Menthe", hex: "#16a796"), .init(name: "Jaune", hex: "#d99a00"),
-        .init(name: "Graphite", hex: "#6b7280"),
-    ]
+    public static var accents: [AccentColor] { [
+        .init(name: tr("Selon le style"), hex: nil), .init(name: tr("Bleu"), hex: "#3d86d8"), .init(name: tr("Orange"), hex: "#e8612c"),
+        .init(name: tr("Rouge"), hex: "#d6343c"), .init(name: tr("Rose"), hex: "#e0558f"), .init(name: tr("Violet"), hex: "#8a4fd1"),
+        .init(name: tr("Vert"), hex: "#2e9a5b"), .init(name: tr("Menthe"), hex: "#16a796"), .init(name: tr("Jaune"), hex: "#d99a00"),
+        .init(name: tr("Graphite"), hex: "#6b7280"),
+    ] }
 }
 
 public enum ScreenStyle: String, Codable, CaseIterable, Sendable {
     case classique, moderne
-    public var label: String { self == .classique ? "Classique" : "Moderne" }
+    public var label: String { self == .classique ? tr("Classique") : tr("Moderne") }
 }
 
 public enum ScreenTheme: String, Codable, CaseIterable, Sendable {
     case clair, sombre, auto
-    public var label: String { switch self { case .clair: "Clair"; case .sombre: "Sombre"; case .auto: "Auto" } }
+    public var label: String { switch self { case .clair: tr("Clair"); case .sombre: tr("Sombre"); case .auto: tr("Auto") } }
 }
 
 /// Style du carrousel des albums et des artistes.
 public enum CarouselStyle: String, Codable, CaseIterable, Sendable {
     case diapositive, troisD, fondu, grille
     public var label: String {
-        switch self { case .diapositive: "Diapositive"; case .troisD: "3D"; case .fondu: "Fondu"; case .grille: "Grille" }
+        switch self { case .diapositive: tr("Diapositive"); case .troisD: "3D"; case .fondu: tr("Fondu"); case .grille: tr("Grille") }
     }
     public var next: CarouselStyle { let a = Self.allCases; return a[(a.firstIndex(of: self)! + 1) % a.count] }
 }
@@ -57,7 +58,7 @@ public enum CarouselStyle: String, Codable, CaseIterable, Sendable {
 /// Sensibilité de la molette : angle à parcourir pour un cran.
 public enum WheelSensitivity: String, Codable, CaseIterable, Sendable {
     case lente, normale, rapide
-    public var label: String { switch self { case .lente: "Lente"; case .normale: "Normale"; case .rapide: "Rapide" } }
+    public var label: String { switch self { case .lente: tr("Lente"); case .normale: tr("Normale"); case .rapide: tr("Rapide") } }
     /// Degrés par cran.
     public var degreesPerStep: Double { switch self { case .lente: 30; case .normale: 22; case .rapide: 15 } }
     public var next: WheelSensitivity { let a = Self.allCases; return a[(a.firstIndex(of: self)! + 1) % a.count] }
@@ -66,14 +67,14 @@ public enum WheelSensitivity: String, Codable, CaseIterable, Sendable {
 /// Vibrations : aucune, faible, moyenne, forte.
 public enum HapticLevel: String, Codable, CaseIterable, Sendable {
     case non, faible, moyenne, forte
-    public var label: String { switch self { case .non: "Non"; case .faible: "Faible"; case .moyenne: "Moyenne"; case .forte: "Forte" } }
+    public var label: String { switch self { case .non: tr("Non"); case .faible: tr("Faible"); case .moyenne: tr("Moyenne"); case .forte: tr("Forte") } }
     public var next: HapticLevel { let a = Self.allCases; return a[(a.firstIndex(of: self)! + 1) % a.count] }
 }
 
 /// Taille du texte de l'écran (Réglages → Apparence).
 public enum TextSize: String, Codable, CaseIterable, Sendable {
     case petit, moyen, grand
-    public var label: String { switch self { case .petit: "Petit"; case .moyen: "Moyen"; case .grand: "Grand" } }
+    public var label: String { switch self { case .petit: tr("Petit"); case .moyen: tr("Moyen"); case .grand: tr("Grand") } }
     public var scale: Double { switch self { case .petit: 1; case .moyen: 1.15; case .grand: 1.3 } }
     /// Lignes en moins dans les listes (pour garder des lignes lisibles).
     public var fewerRows: Int { switch self { case .petit: 0; case .moyen: 1; case .grand: 2 } }
@@ -82,7 +83,7 @@ public enum TextSize: String, Codable, CaseIterable, Sendable {
 
 public enum PlaylistOrder: String, Codable, Sendable {
     case playlist, recents
-    public var label: String { self == .playlist ? "De la playlist" : "Récents d'abord" }
+    public var label: String { self == .playlist ? tr("De la playlist") : tr("Récents d'abord") }
     public var toggled: PlaylistOrder { self == .playlist ? .recents : .playlist }
 }
 

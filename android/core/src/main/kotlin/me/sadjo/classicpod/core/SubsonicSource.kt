@@ -37,12 +37,12 @@ class SubsonicSource(
         val res = http.send(Request.Builder().url(url(method, params)).build())
         SourceError.http(res.code)?.let { throw it }
         val r = parseElement(res.text)?.obj()?.obj("subsonic-response")
-            ?: throw SourceError.Message("Ce serveur ne répond pas comme un serveur Subsonic.")
+            ?: throw SourceError.Message(tr("Ce serveur ne répond pas comme un serveur Subsonic."))
         if (r.str("status") != "ok") {
             val e = r.obj("error") ?: JsonObject(emptyMap())
             // 40 : identifiants incorrects ; 41 : jeton non accepté ; 44 : clé d'API invalide.
             if ((e.int("code") ?: 0) in 40..44) throw SourceError.NeedsLogin
-            throw SourceError.Message("Subsonic : " + e.str("message"))
+            throw SourceError.Message(tr("Subsonic : {0}", e.str("message")))
         }
         return r
     }
@@ -138,8 +138,8 @@ class SubsonicSource(
         (get("getPlaylists").obj("playlists")?.objects("playlist") ?: emptyList()).map { p ->
             val name = p.str("name")
             val mine = p.str("owner").isEmpty() || p.str("owner") == user
-            PlaylistItem(ItemID(id, p.str("id")), name, p.int("songCount"), if (mine) "PERSO" else "PARTAGÉE", mine,
-                if (mine) null else "Playlist d'un autre utilisateur : non supprimable",
+            PlaylistItem(ItemID(id, p.str("id")), name, p.int("songCount"), if (mine) tr("PERSO") else tr("PARTAGÉE"), mine,
+                if (mine) null else tr("Playlist d'un autre utilisateur : non supprimable"),
                 coverRef(p.str("coverArt"), name, CoverRef.Kind.playlist))
         }
 
@@ -172,7 +172,7 @@ class SubsonicSource(
     }
 
     override suspend fun deletePlaylist(playlist: PlaylistItem) {
-        if (!playlist.canDelete) throw SourceError.Message(playlist.lockedReason ?: "Playlist non supprimable")
+        if (!playlist.canDelete) throw SourceError.Message(playlist.lockedReason ?: tr("Playlist non supprimable"))
         get("deletePlaylist", mapOf("id" to playlist.id.raw))
     }
 }

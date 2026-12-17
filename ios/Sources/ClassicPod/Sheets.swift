@@ -15,23 +15,23 @@ private struct DSMFields: View {
 
     var body: some View {
         Section {
-            TextField(kind == .audioStation ? "Identifiant DSM" : "Identifiant", text: $account)
+            TextField(kind == .audioStation ? tr("Identifiant DSM") : tr("Identifiant"), text: $account)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username)
-            SecureField("Mot de passe", text: $password).textContentType(.password)
+            SecureField(tr("Mot de passe"), text: $password).textContentType(.password)
         } footer: {
             switch kind {
-            case .audioStation: Text("Compte DSM ayant accès à Audio Station.")
-            case .subsonic: Text("Compte du serveur (Navidrome, Airsonic, Gonic…). Le mot de passe, gardé dans le trousseau, ne circule jamais en clair : un jeton salé est envoyé.")
-            case .jellyfin: Text("Compte Jellyfin ou Emby. Le mot de passe n'est pas conservé : seul le jeton d'accès va dans le trousseau.")
+            case .audioStation: Text(tr("Compte DSM ayant accès à Audio Station."))
+            case .subsonic: Text(tr("Compte du serveur (Navidrome, Airsonic, Gonic…). Le mot de passe, gardé dans le trousseau, ne circule jamais en clair : un jeton salé est envoyé."))
+            case .jellyfin: Text(tr("Compte Jellyfin ou Emby. Le mot de passe n'est pas conservé : seul le jeton d'accès va dans le trousseau."))
             default: EmptyView()
             }
         }
         if needsOTP {
             Section {
-                TextField("Code à 6 chiffres", text: $otp).keyboardType(.numberPad).textContentType(.oneTimeCode)
-                Toggle("Se souvenir de cet iPhone", isOn: $remember)
-            } header: { Text("Code de vérification") } footer: {
-                Text("« Se souvenir » : DSM délivre un jeton d'appareil, le code ne sera plus demandé sur cet iPhone.")
+                TextField(tr("Code à 6 chiffres"), text: $otp).keyboardType(.numberPad).textContentType(.oneTimeCode)
+                Toggle(tr("Se souvenir de cet iPhone"), isOn: $remember)
+            } header: { Text(tr("Code de vérification")) } footer: {
+                Text(tr("« Se souvenir » : DSM délivre un jeton d'appareil, le code ne sera plus demandé sur cet iPhone."))
             }
         }
     }
@@ -53,18 +53,18 @@ struct LoginSheet: View {
         let c = model.connection(connectionID)
         NavigationStack {
             Form {
-                Section { LabeledContent("Serveur", value: model.shortURL(c?.config.url ?? "")) }
+                Section { LabeledContent(tr("Serveur"), value: model.shortURL(c?.config.url ?? "")) }
                 DSMFields(account: $account, password: $password, otp: $otp, remember: $remember, needsOTP: needsOTP,
                           kind: c?.kind ?? .audioStation)
                 if let message { Section { Text(message).foregroundStyle(.red) } }
                 Section {
-                    Button(needsOTP ? "Valider" : "Se connecter") { submit() }
+                    Button(needsOTP ? tr("Valider") : tr("Se connecter")) { submit() }
                         .disabled(busy || account.isEmpty || password.isEmpty || (needsOTP && otp.count < 6))
                 }
             }
-            .navigationTitle(c?.name ?? "Connexion")
+            .navigationTitle(c?.name ?? tr("Connexion"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { model.afterLogin = nil; model.sheet = nil } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { model.afterLogin = nil; model.sheet = nil } } }
             .overlay { if busy { ProgressView() } }
         }
         .onAppear { if account.isEmpty { account = c?.config.account ?? "" } }
@@ -113,17 +113,17 @@ struct AddConnectionSheet: View {
             Form {
                 if let kind {
                     Section {
-                        TextField("Nom affiché", text: $name)
+                        TextField(tr("Nom affiché"), text: $name)
                         TextField(kind == .audioStation ? "https://audio.exemple.fr" : kind == .jellyfin ? "https://jellyfin.exemple.fr" : "https://musique.exemple.fr",
                                   text: $address)
                             .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     } header: { Text(kind.label) } footer: {
-                        Text("https:// est ajouté si besoin ; http:// seulement sur le réseau local (ex. http://192.168.0.10:5000).")
+                        Text(tr("https:// est ajouté si besoin ; http:// seulement sur le réseau local (ex. http://192.168.0.10:5000)."))
                     }
                     DSMFields(account: $account, password: $password, otp: $otp, remember: $remember, needsOTP: needsOTP, kind: kind)
                     if let message { Section { Text(message).foregroundStyle(.red) } }
                     Section {
-                        Button(needsOTP ? "Valider" : "Tester et enregistrer") { submit() }
+                        Button(needsOTP ? tr("Valider") : tr("Tester et enregistrer")) { submit() }
                             .disabled(busy || name.isEmpty || address.isEmpty || account.isEmpty || password.isEmpty || (needsOTP && otp.count < 6))
                     }
                 } else {
@@ -140,21 +140,21 @@ struct AddConnectionSheet: View {
                                 HStack {
                                     Text(k.label).foregroundStyle(available.contains(k) ? Color.primary : .secondary)
                                     Spacer()
-                                    Text(available.contains(k) ? "›" : "bientôt").foregroundStyle(.secondary)
+                                    Text(available.contains(k) ? "›" : tr("bientôt")).foregroundStyle(.secondary)
                                 }
                             }
                             .disabled(!available.contains(k))
                         }
-                    } header: { Text("Type de connexion") } footer: {
-                        Text("Plusieurs connexions du même type sont possibles (ex. deux NAS).")
+                    } header: { Text(tr("Type de connexion")) } footer: {
+                        Text(tr("Plusieurs connexions du même type sont possibles (ex. deux NAS)."))
                     }
                 }
             }
-            .navigationTitle("Ajouter une connexion")
+            .navigationTitle(tr("Ajouter une connexion"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(kind == nil ? "Annuler" : "Types") { if kind == nil { model.sheet = nil } else { kind = nil; needsOTP = false; message = nil } }
+                    Button(kind == nil ? tr("Annuler") : tr("Types")) { if kind == nil { model.sheet = nil } else { kind = nil; needsOTP = false; message = nil } }
                 }
             }
             .overlay { if busy { ProgressView() } }
@@ -163,7 +163,7 @@ struct AddConnectionSheet: View {
 
     private func submit() {
         guard let url = AudioStationClient.normalize(address) else {
-            message = "Adresse invalide (http:// n'est accepté que pour une adresse locale)."
+            message = tr("Adresse invalide (http:// n'est accepté que pour une adresse locale).")
             return
         }
         busy = true; message = nil
@@ -200,14 +200,14 @@ struct AddressSheet: View {
                     TextField("https://audio.exemple.fr", text: $text)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 } footer: {
-                    Text("https:// est ajouté si besoin ; http:// seulement sur le réseau local. Si l'adresse change, reconnexion demandée.")
+                    Text(tr("https:// est ajouté si besoin ; http:// seulement sur le réseau local. Si l'adresse change, reconnexion demandée."))
                 }
                 if let message { Section { Text(message).foregroundStyle(.red) } }
-                Section { Button("Enregistrer") { save() }.disabled(busy) }
+                Section { Button(tr("Enregistrer")) { save() }.disabled(busy) }
             }
-            .navigationTitle("Adresse")
+            .navigationTitle(tr("Adresse"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { model.sheet = nil } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { model.sheet = nil } } }
             .overlay { if busy { ProgressView() } }
         }
         .onAppear { text = model.connection(connectionID)?.config.url ?? "" }
@@ -216,13 +216,13 @@ struct AddressSheet: View {
     private func save() {
         guard let c = model.connection(connectionID) else { return }
         guard let url = AudioStationClient.normalize(text) else {
-            message = "Adresse invalide (http:// n'est accepté que pour une adresse locale)."
+            message = tr("Adresse invalide (http:// n'est accepté que pour une adresse locale).")
             return
         }
         busy = true; message = nil
         Task {
             do { try await model.setAddress(c, url) }
-            catch { message = "Adresse injoignable : \(error.localizedDescription)" }
+            catch { message = tr("Adresse injoignable : {0}", error.localizedDescription) }
             busy = false
         }
     }
@@ -236,12 +236,12 @@ struct RenameSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form { TextField("Nom", text: $text).onSubmit(save) }
-                .navigationTitle("Nom de la connexion")
+            Form { TextField(tr("Nom"), text: $text).onSubmit(save) }
+                .navigationTitle(tr("Nom de la connexion"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Annuler") { model.sheet = nil } }
-                    ToolbarItem(placement: .confirmationAction) { Button("OK", action: save).disabled(text.trimmingCharacters(in: .whitespaces).isEmpty) }
+                    ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { model.sheet = nil } }
+                    ToolbarItem(placement: .confirmationAction) { Button(tr("OK"), action: save).disabled(text.trimmingCharacters(in: .whitespaces).isEmpty) }
                 }
         }
         .presentationDetents([.medium])
@@ -261,15 +261,15 @@ struct SearchSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Artiste, album, titre", text: $text)
+                TextField(tr("Artiste, album, titre"), text: $text)
                     .focused($focused).submitLabel(.search).onSubmit(go)
                     .autocorrectionDisabled()
             }
-            .navigationTitle("Rechercher dans « \(model.connection(connectionID)?.name ?? "") »")
+            .navigationTitle(tr("Rechercher dans « {0} »", model.connection(connectionID)?.name ?? ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { model.sheet = nil } }
-                ToolbarItem(placement: .confirmationAction) { Button("Chercher", action: go).disabled(text.trimmingCharacters(in: .whitespaces).isEmpty) }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { model.sheet = nil } }
+                ToolbarItem(placement: .confirmationAction) { Button(tr("Chercher"), action: go).disabled(text.trimmingCharacters(in: .whitespaces).isEmpty) }
             }
         }
         .presentationDetents([.medium])

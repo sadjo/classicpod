@@ -100,6 +100,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.launch
 import me.sadjo.classicpod.core.SpotifyAuth
+import me.sadjo.classicpod.core.tr
 
 // Application, activité, service de lecture et fenêtre principale (port de ClassicPodApp et RootView, Views.swift).
 
@@ -108,6 +109,7 @@ class ClassicPodApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        applyLanguage(this)               // avant les premiers textes de l'interface
         model = AppModel(this)
         // Retour au premier plan : connexions rouvertes ; arrière-plan : dernière lecture gardée.
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -153,6 +155,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Langue de l'app changée dans les réglages d'Android pendant que l'app tournait : écrans reconstruits.
+        if (applyLanguage(this)) model.refreshAll()
         handle(intent)
         setContent { RootView(model) }
     }
@@ -287,7 +291,7 @@ private fun TitleBar(model: AppModel, theme: Theme, title: String, back: Boolean
         // Appui sur l'indicateur de lecture : ouvre « En cours » (zone de toucher agrandie).
         Box(Modifier.size(34.dp).offset(x = 11.dp).clickable(remember { MutableInteractionSource() }, null) { model.openNowPlaying() },
             contentAlignment = Alignment.Center) {
-            if (p.current != null) Icon(if (p.isPlaying) Icons.Filled.PlayArrow else Icons.Filled.Pause, "En cours", tint = theme.ink,
+            if (p.current != null) Icon(if (p.isPlaying) Icons.Filled.PlayArrow else Icons.Filled.Pause, tr("En cours"), tint = theme.ink,
                 modifier = Modifier.size((14 * s).dp))
         }
     }
@@ -364,8 +368,8 @@ fun GuideView(model: AppModel, screen: Screen, theme: Theme) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (k in screen.guide.indices) Box(Modifier.size(7.dp).background(if (k == i) theme.accent else theme.muted.copy(alpha = 0.35f), CircleShape))
         }
-        Text(if (i == screen.guide.size - 1) "centre : " + (screen.items.lastOrNull()?.title?.lowercase() ?: "terminer")
-             else "molette ou glisser : page suivante · centre : continuer",
+        Text(if (i == screen.guide.size - 1) tr("centre : {0}", screen.items.lastOrNull()?.title?.lowercase() ?: tr("terminer"))
+             else tr("molette ou glisser : page suivante · centre : continuer"),
             color = theme.muted, fontSize = (11 * s).sp, modifier = Modifier.padding(bottom = 8.dp))
     }
 }

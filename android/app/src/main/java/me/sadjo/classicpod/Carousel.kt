@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import me.sadjo.classicpod.core.CarouselStyle
 import me.sadjo.classicpod.core.CoverRef
+import me.sadjo.classicpod.core.tr
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -111,7 +112,7 @@ private fun FlowCarousel(model: AppModel, screen: Screen, theme: Theme) {
                 val item = screen.items.getOrNull(sel)
                 Text(item?.title ?: "", color = theme.ink, fontSize = (16 * theme.scale).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(item?.subtitle ?: " ", color = theme.muted, fontSize = (13 * theme.scale).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${sel + 1} sur $count", color = theme.muted, fontSize = (11 * theme.scale).sp)
+                Text(tr("{0} sur {1}", sel + 1, count), color = theme.muted, fontSize = (11 * theme.scale).sp)
             }
             if (idx.isUseful) {
                 AlphabetBar(false, idx, idx.letterOf[sel], theme, scrubbing,

@@ -8,7 +8,7 @@
   root.dataset.theme = get() || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   document.addEventListener('DOMContentLoaded', function () {
     var h = document.querySelector('header'); if (!h) return;
-    var b = document.createElement('button'); b.className = 'theme-btn'; b.setAttribute('aria-label', 'Basculer clair / sombre');
+    var b = document.createElement('button'); b.className = 'theme-btn'; b.setAttribute('aria-label', root.lang === 'en' ? 'Toggle light / dark mode' : 'Basculer clair / sombre');
     function paint(){ b.innerHTML = root.dataset.theme === 'light' ? moon : sun }
     b.onclick = function () { root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light'; put(root.dataset.theme); paint() };
     paint(); h.appendChild(b);

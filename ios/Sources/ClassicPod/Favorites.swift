@@ -50,15 +50,15 @@ extension AppModel {
     func toggleFavorite(_ f: Favorite) {
         if let i = favorites.firstIndex(where: { $0.itemKey == f.itemKey }) {
             favorites.remove(at: i)
-            show("« \(f.title) » retiré des favoris")
+            show(tr("« {0} » retiré des favoris", f.title))
         } else {
             favorites.append(f)
-            show("« \(f.title) » ajouté aux favoris")
+            show(tr("« {0} » ajouté aux favoris", f.title))
         }
         FavoriteStore.save(favorites)
         refreshAll()
         // Dernier favori retiré depuis le menu Favoris : retour à l'accueil (le menu n'existe plus).
-        if favorites.isEmpty, stack.contains(where: { $0.title == "Favoris" }) { popToRoot() }
+        if favorites.isEmpty, stack.contains(where: { $0.title == tr("Favoris") }) { popToRoot() }
     }
 
     /// Connexion supprimée : ses favoris aussi.
@@ -72,8 +72,8 @@ extension AppModel {
     func favoriteAction(_ f: Favorite) -> MenuItem? {
         guard connection(f.connectionID)?.kind != .spotify else { return nil }
         let on = isFavorite(f.itemKey)
-        return MenuItem(title: on ? "☆ Retirer des favoris" : "★ Ajouter aux favoris",
-                        subtitle: on ? nil : "raccourci dans le menu Favoris de l'accueil",
+        return MenuItem(title: on ? tr("☆ Retirer des favoris") : tr("★ Ajouter aux favoris"),
+                        subtitle: on ? nil : tr("raccourci dans le menu Favoris de l'accueil"),
                         action: { [unowned self] in toggleFavorite(f); pop() })
     }
 
@@ -85,7 +85,7 @@ extension AppModel {
     /// Appui long sur un album.
     func albumActionsScreen(_ c: Connection, _ a: AlbumItem) -> Screen {
         Screen(a.displayTitle) { [unowned self] in [
-            MenuItem(title: "▶ Lire", action: { [unowned self] in
+            MenuItem(title: tr("▶ Lire"), action: { [unowned self] in
                 pop()
                 Task { do { playAndShow(try await dAlbumTracks(c, a), at: 0) } catch { show(error.localizedDescription) } }
             }),
@@ -93,7 +93,7 @@ extension AppModel {
              offlineGroupAction(c, id: a.id, kind: .album, title: a.displayTitle, subtitle: a.artist, cover: a.cover,
                                 tracks: { [unowned self] in try await dAlbumTracks(c, a) }),
              openInAppItem(a.id, "album")].compactMap { $0 } + extraAlbumActions(a) + [
-            MenuItem(title: "Annuler", action: { [unowned self] in pop() }),
+            MenuItem(title: tr("Annuler"), action: { [unowned self] in pop() }),
         ] }
     }
 
@@ -101,7 +101,7 @@ extension AppModel {
     func playlistActionsScreen(_ c: Connection, _ p: PlaylistItem) -> Screen {
         Screen(p.name) { [unowned self] in
             var items = [
-                MenuItem(title: "▶ Lire", action: { [unowned self] in
+                MenuItem(title: tr("▶ Lire"), action: { [unowned self] in
                     pop()
                     Task { do { playAndShow(try await dPlaylistTracks(c, p), at: 0) } catch { show(error.localizedDescription) } }
                 }),
@@ -111,10 +111,10 @@ extension AppModel {
                                              tracks: { [unowned self] in try await dPlaylistTracks(c, p) }) { items.append(keep) }
             if let open = openInAppItem(p.id, "playlist") { items.append(open) }
             if p.canDelete {
-                items.append(MenuItem(title: "Supprimer la playlist", subtitle: "confirmation demandée",
+                items.append(MenuItem(title: tr("Supprimer la playlist"), subtitle: tr("confirmation demandée"),
                                       action: { [unowned self] in popKeeping(); confirmDeletePlaylist(c, p) }))
             }
-            items.append(MenuItem(title: "Annuler", action: { [unowned self] in pop() }))
+            items.append(MenuItem(title: tr("Annuler"), action: { [unowned self] in pop() }))
             return items
         }
     }
@@ -163,27 +163,27 @@ extension AppModel {
             FavoriteStore.save(favorites)
             refreshAll()
             if !removed.isEmpty {
-                show(removed.count == 1 ? "Favori retiré : « \(removed[0]) » n'est plus disponible" : "\(removed.count) favoris retirés : plus disponibles")
+                show(removed.count == 1 ? tr("Favori retiré : « {0} » n'est plus disponible", removed[0]) : tr("{0} favoris retirés : plus disponibles", removed.count))
             }
-            if favorites.isEmpty, stack.contains(where: { $0.title == "Favoris" }) { popToRoot() }
+            if favorites.isEmpty, stack.contains(where: { $0.title == tr("Favoris") }) { popToRoot() }
         }
     }
 
     func favoritesScreen() -> Screen {
         checkFavorites()
-        return Screen("Favoris") { [unowned self] in
+        return Screen(tr("Favoris")) { [unowned self] in
             // Anciens favoris Spotify (avant la mise en conformité) : retirés.
             if favorites.contains(where: { connection($0.connectionID)?.kind == .spotify }) {
                 favorites.removeAll { connection($0.connectionID)?.kind == .spotify }
                 FavoriteStore.save(favorites)
             }
             if favorites.isEmpty {
-                return [MenuItem(title: "Aucun favori", subtitle: "appui long sur un album ou une playlist : ★ Ajouter aux favoris")]
+                return [MenuItem(title: tr("Aucun favori"), subtitle: tr("appui long sur un album ou une playlist : ★ Ajouter aux favoris"))]
             }
             return favorites.compactMap { f in
                 guard let c = connection(f.connectionID) else { return nil }
                 let kind: String
-                switch f.target { case .album(let a): kind = "Album · " + a.artist; case .playlist: kind = "Playlist" }
+                switch f.target { case .album(let a): kind = tr("Album · {0}", a.artist); case .playlist: kind = tr("Playlist") }
                 let m: @MainActor () -> [RowMark] = { [unowned self] in
                     switch f.target {
                     case .album(let a): marks(c, album: a).filter { $0 != .favorite }
@@ -201,7 +201,7 @@ extension AppModel {
                                 },
                                 longAction: { [unowned self] in
                                     push(Screen(f.title) { [unowned self] in
-                                        [favoriteAction(f), MenuItem(title: "Annuler", action: { [unowned self] in pop() })].compactMap { $0 }
+                                        [favoriteAction(f), MenuItem(title: tr("Annuler"), action: { [unowned self] in pop() })].compactMap { $0 }
                                     })
                                 })
             }

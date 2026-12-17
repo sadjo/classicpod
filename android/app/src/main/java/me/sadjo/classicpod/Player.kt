@@ -36,6 +36,7 @@ import me.sadjo.classicpod.core.SourceError
 import me.sadjo.classicpod.core.SpotifySource
 import me.sadjo.classicpod.core.StreamSource
 import me.sadjo.classicpod.core.Track
+import me.sadjo.classicpod.core.tr
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
@@ -50,7 +51,9 @@ class Player(internal val context: Context, internal val scope: CoroutineScope) 
     enum class WheelMode { position, volume, shuffle, repeatMode }
 
     @Serializable
-    enum class RepeatMode(val label: String) { off("Non"), all("Tout"), one("Titre") }
+    enum class RepeatMode { off, all, one;
+        val label: String get() = when (this) { off -> tr("Non"); all -> tr("Tout"); one -> tr("Titre") }
+    }
 
     var queue by mutableStateOf<List<Track>>(emptyList()); private set
     var index by mutableStateOf(0); internal set
@@ -161,7 +164,7 @@ class Player(internal val context: Context, internal val scope: CoroutineScope) 
             }
             override fun onPlayerError(error: PlaybackException) {
                 if (remote != null) return
-                val msg = (error.cause?.message ?: error.message ?: "fichier illisible").take(160)
+                val msg = (error.cause?.message ?: error.message ?: tr("fichier illisible")).take(160)
                 if (heard) interrupted(msg) else failed(msg)
             }
         })
@@ -412,7 +415,7 @@ class Player(internal val context: Context, internal val scope: CoroutineScope) 
         startWatch?.cancel()
         startWatch = scope.launch {
             delay(15_000)
-            if (index == i && !audible && isPlaying && remote == null) failed("le titre ne démarre pas")
+            if (index == i && !audible && isPlaying && remote == null) failed(tr("le titre ne démarre pas"))
         }
     }
 
@@ -431,7 +434,7 @@ class Player(internal val context: Context, internal val scope: CoroutineScope) 
         if (remote == null) exo.pause()
         isPlaying = false; audible = false; buffering = false
         val name = sourceName(t)
-        errorMessage = "Titre indisponible" + (if (name.isEmpty()) "" else " ($name)") + " : $msg"
+        errorMessage = if (name.isEmpty()) tr("Titre indisponible : {0}", msg) else tr("Titre indisponible ({0}) : {1}", name, msg)
         // Spotify : pas de passage automatique au titre suivant (le problème vient de l'app Spotify, pas du titre).
         if (!(index + 1 < queue.size || repeatMode != RepeatMode.off) || remoteRetryOnReturn || remoteFor(t) != null) return
         pendingSkip = true; skipDelay = skipAfter

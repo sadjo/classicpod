@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import me.sadjo.classicpod.core.SourceKind
 import me.sadjo.classicpod.core.Track
 import me.sadjo.classicpod.core.formatDuration
+import me.sadjo.classicpod.core.tr
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -86,8 +87,8 @@ fun NowPlayingView(model: AppModel, theme: Theme) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (song == null) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Rien en lecture", color = theme.ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Text("Choisissez un morceau", color = theme.muted, fontSize = 15.sp)
+                Text(tr("Rien en lecture"), color = theme.ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(tr("Choisissez un morceau"), color = theme.muted, fontSize = 15.sp)
             }
             return@BoxWithConstraints
         }
@@ -169,7 +170,7 @@ private fun CoverBlock(model: AppModel, theme: Theme, side: Dp) {
                 .border(1.dp, Color.Red.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                 .padding(horizontal = 10.dp, vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(e, color = Color.Red, fontSize = (12 * theme.scale).sp, fontWeight = FontWeight.SemiBold, maxLines = 5, textAlign = TextAlign.Center)
-                Text(if (p.pendingSkip) "appui central : réessayer · titre suivant dans ${p.skipDelay} s" else "appui central : réessayer",
+                Text(if (p.pendingSkip) tr("appui central : réessayer · titre suivant dans {0} s", p.skipDelay) else tr("appui central : réessayer"),
                     color = theme.muted, fontSize = (10 * theme.scale).sp, maxLines = 1)
             }
         }
@@ -182,7 +183,7 @@ private fun Info(model: AppModel, theme: Theme, song: Track, modifier: Modifier,
                  titleLines: Int = 1) {
     val p = model.player
     val conn = model.connection(song.id.source)
-    val device = if (p.remote != null) p.remoteDevice?.let { "sur $it" } else null
+    val device = if (p.remote != null) p.remoteDevice?.let { tr("sur {0}", it) } else null
     val s = theme.scale
     val align = if (leading) Alignment.Start else Alignment.CenterHorizontally
     val ta = if (leading) TextAlign.Start else TextAlign.Center
@@ -192,7 +193,7 @@ private fun Info(model: AppModel, theme: Theme, song: Track, modifier: Modifier,
         if (n != null && p.errorMessage == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CircularProgressIndicator(Modifier.size(10.dp), color = theme.muted, strokeWidth = 1.5.dp)
             Text(n, color = theme.muted, fontSize = (12 * s).sp, maxLines = 1)
-        } else Text("${p.index + 1} sur ${p.queue.size}", color = theme.muted, fontSize = (12 * s).sp, maxLines = 1)
+        } else Text(tr("{0} sur {1}", p.index + 1, p.queue.size), color = theme.muted, fontSize = (12 * s).sp, maxLines = 1)
     }
     val deviceText: @Composable () -> Unit = { device?.let { Text(it, color = theme.muted, fontSize = (12 * s).sp, maxLines = 1) } }
     Column(modifier, horizontalAlignment = align, verticalArrangement = if (sourceOwnLine) Arrangement.SpaceBetween else Arrangement.spacedBy(2.dp)) {
@@ -231,7 +232,7 @@ private fun SourceBadge(model: AppModel, theme: Theme, conn: Connection, song: T
             model.openURL(if (installed) SpotifyBrand.url("track", song.id.raw) else SpotifyBrand.PLAY_STORE)
         }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SpotifyLogo(dark = !theme.screenBackground.isLight, height = (20 * minOf(theme.scale, 1.15f)).dp)
-            Text(if (installed) "Écouter sur Spotify ›" else "Obtenir Spotify gratuitement ›", color = theme.muted,
+            Text(if (installed) tr("Écouter sur Spotify ›") else tr("Obtenir Spotify gratuitement ›"), color = theme.muted,
                 fontSize = (12 * theme.scale).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     } else SourceTag(conn.name, conn.kind, theme.scale, modifier)
@@ -316,9 +317,9 @@ fun Bar(value: Float, theme: Theme, modifier: Modifier = Modifier, animated: Boo
 private fun Chips(model: AppModel, theme: Theme, modifier: Modifier) {
     val p = model.player
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ModeChip(Icons.Filled.Shuffle, "Aléatoire", if (p.shuffle) "Oui" else "Non", p.shuffle, p.wheelMode == Player.WheelMode.shuffle, theme,
+        ModeChip(Icons.Filled.Shuffle, tr("Aléatoire"), if (p.shuffle) tr("Oui") else tr("Non"), p.shuffle, p.wheelMode == Player.WheelMode.shuffle, theme,
             Modifier.weight(1f)) { model.haptics.click(); p.wheelMode = Player.WheelMode.shuffle; p.changeShuffle(!p.shuffle) }
-        ModeChip(if (p.repeatMode == Player.RepeatMode.one) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Répétition", p.repeatMode.label,
+        ModeChip(if (p.repeatMode == Player.RepeatMode.one) Icons.Filled.RepeatOne else Icons.Filled.Repeat, tr("Répétition"), p.repeatMode.label,
             p.repeatMode != Player.RepeatMode.off, p.wheelMode == Player.WheelMode.repeatMode, theme, Modifier.weight(1f)) {
             model.haptics.click(); p.wheelMode = Player.WheelMode.repeatMode
             val all = Player.RepeatMode.entries

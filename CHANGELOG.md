@@ -1,11 +1,24 @@
 # Notes de version — ClassicPod
 
+<sub>[🇬🇧 English](CHANGELOG.en.md)</sub>
+
 Les évolutions de l'app publiée sur l'App Store, version par version. Les fonctions à venir sont sur la
 [feuille de route](ROADMAP.md).
 
-## Android 1.1 — en test (sortie sur Google Play à venir)
+## 1.2 — 17 décembre 2026
 
-Première version Android, au niveau de l'app iPhone 1.1 : molette, carrousel (3D, diapositive, fondu, grille),
+**Nouveautés**
+- **ClassicPod parle anglais.** L'app suit la langue du téléphone : en français si l'iPhone est en français, en anglais
+  sinon. Pour choisir la langue de ClassicPod seule : Réglages iOS → Apps → ClassicPod → Langue (iOS propose ce choix
+  quand plusieurs langues sont déclarées dans Réglages → Général → Langue et région).
+- Site et mode d'emploi disponibles en anglais et en français.
+
+**Améliorations**
+- Liens « Site » et « Confidentialité » (Réglages → À propos) dans la langue de l'app.
+
+ (sortie sur Google Play à venir)
+
+Première version Android, au niveau de l'app iPhone 1.2 : molette, carrousel (3D, diapositive, fondu, grille),
 « En cours » façon vinyle, connexions Synology Audio Station, Subsonic / OpenSubsonic et Jellyfin / Emby, favoris,
 écoute hors ligne (« Sur le téléphone »), diagnostic, guide et aide, mode paysage et mode immersif.
 Propre à Android : lecture en arrière-plan avec la notification et l'écran verrouillé, bouton Retour = MENU, appui

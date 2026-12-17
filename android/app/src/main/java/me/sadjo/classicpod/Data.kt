@@ -16,6 +16,7 @@ import me.sadjo.classicpod.core.MusicSource
 import me.sadjo.classicpod.core.PlaylistItem
 import me.sadjo.classicpod.core.SourceError
 import me.sadjo.classicpod.core.SourceKind
+import me.sadjo.classicpod.core.SpotifySource
 import me.sadjo.classicpod.core.Track
 import java.io.File
 import java.security.MessageDigest
@@ -85,7 +86,7 @@ suspend fun <T> AppModel.cached(key: String, ser: KSerializer<T>, fetch: suspend
     }
     val v = try { fetch() } catch (e: SourceError.Message) {
         // Quota de Spotify dépassé : dernière version gardée plutôt qu'une erreur.
-        if (spotify && e.text.contains("requêtes")) kept?.let { return it }
+        if (spotify && SpotifySource.isQuotaMessage(e.text)) kept?.let { return it }
         throw e
     }
     dataCache.set(key, withContext(Dispatchers.Default) { Http.json.encodeToString(ser, v) })

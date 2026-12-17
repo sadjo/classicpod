@@ -39,13 +39,13 @@ public final class SubsonicSource: MusicSource, @unchecked Sendable {
         if let h = resp as? HTTPURLResponse, let e = SourceError.http(h.statusCode) { throw e }
         guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let r = j["subsonic-response"] as? [String: Any] else {
-            throw SourceError.message("Ce serveur ne répond pas comme un serveur Subsonic.")
+            throw SourceError.message(tr("Ce serveur ne répond pas comme un serveur Subsonic."))
         }
         if str(r["status"]) != "ok" {
             let e = r["error"] as? [String: Any] ?? [:]
             // 40 : identifiants incorrects ; 41 : jeton non accepté ; 44 : clé d'API invalide.
             if [40, 41, 42, 43, 44].contains(int(e["code"]) ?? 0) { throw SourceError.needsLogin }
-            throw SourceError.message("Subsonic : " + str(e["message"]))
+            throw SourceError.message(tr("Subsonic : {0}", str(e["message"])))
         }
         return r
     }
@@ -152,8 +152,8 @@ public final class SubsonicSource: MusicSource, @unchecked Sendable {
             let name = str(p["name"])
             let mine = str(p["owner"]).isEmpty || str(p["owner"]) == user
             return PlaylistItem(id: ItemID(source: id, raw: str(p["id"])), name: name, count: int(p["songCount"]),
-                                badge: mine ? "PERSO" : "PARTAGÉE", canDelete: mine,
-                                lockedReason: mine ? nil : "Playlist d'un autre utilisateur : non supprimable",
+                                badge: mine ? tr("PERSO") : tr("PARTAGÉE"), canDelete: mine,
+                                lockedReason: mine ? nil : tr("Playlist d'un autre utilisateur : non supprimable"),
                                 cover: coverRef(p["coverArt"], name, .playlist))
         }
     }
@@ -189,7 +189,7 @@ public final class SubsonicSource: MusicSource, @unchecked Sendable {
     }
 
     public func deletePlaylist(_ p: PlaylistItem) async throws {
-        guard p.canDelete else { throw SourceError.message(p.lockedReason ?? "Playlist non supprimable") }
+        guard p.canDelete else { throw SourceError.message(p.lockedReason ?? tr("Playlist non supprimable")) }
         _ = try await get("deletePlaylist", ["id": p.id.raw])
     }
 }

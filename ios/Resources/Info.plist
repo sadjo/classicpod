@@ -8,7 +8,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>ClassicPod</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1</string>
+	<string>1.2</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>CFBundleURLTypes</key>
@@ -34,6 +34,12 @@
 	<string></string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>fr</string>
+	<!-- Langues de l'app : textes dans Resources/<langue>.lproj (générés par scripts/traductions.py) -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>fr</string>
+		<string>en</string>
+	</array>
 	<!-- Lecture en arrière-plan et sur l'écran verrouillé -->
 	<key>UIBackgroundModes</key>
 	<array>

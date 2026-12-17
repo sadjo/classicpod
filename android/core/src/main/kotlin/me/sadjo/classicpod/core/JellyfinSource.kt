@@ -41,13 +41,13 @@ class JellyfinSource(
                 .header("Authorization", authHeader(deviceID)).header("X-Emby-Authorization", authHeader(deviceID))
                 .post(body.toRequestBody("application/json".toMediaType())).build()
             val res = http.send(req)
-            if (res.code == 401 || res.code == 400) throw SourceError.Message("Identifiant ou mot de passe incorrect.")
+            if (res.code == 401 || res.code == 400) throw SourceError.Message(tr("Identifiant ou mot de passe incorrect."))
             if (res.code >= 500) throw SourceError.Server(res.code)
             val j = parseElement(res.text)?.obj()
             val t = j?.str("AccessToken").orEmpty()
             val u = j?.obj("User")?.str("Id").orEmpty()
             if (res.code != 200 || t.isEmpty() || u.isEmpty()) {
-                throw SourceError.Message("Ce serveur ne répond pas comme Jellyfin ou Emby (HTTP ${res.code}).")
+                throw SourceError.Message(tr("Ce serveur ne répond pas comme Jellyfin ou Emby (HTTP {0}).", res.code))
             }
             return Auth(t, u)
         }
@@ -138,7 +138,7 @@ class JellyfinSource(
     override suspend fun playlists() =
         items(mapOf("IncludeItemTypes" to "Playlist", "SortBy" to "SortName")).map { p ->
             val name = p.str("Name")
-            PlaylistItem(ItemID(id, p.str("Id")), name, p.int("ChildCount"), "PERSO", true, cover = image(p.str("Id"), name, CoverRef.Kind.playlist))
+            PlaylistItem(ItemID(id, p.str("Id")), name, p.int("ChildCount"), tr("PERSO"), true, cover = image(p.str("Id"), name, CoverRef.Kind.playlist))
         }
 
     override suspend fun tracks(playlist: PlaylistItem) =

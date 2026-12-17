@@ -12,6 +12,7 @@ import me.sadjo.classicpod.core.OfflineIndex
 import me.sadjo.classicpod.core.PlaylistItem
 import me.sadjo.classicpod.core.SourceKind
 import me.sadjo.classicpod.core.Track
+import me.sadjo.classicpod.core.tr
 import java.util.UUID
 
 // Favoris (raccourcis vers des albums et des playlists), icônes des lignes et menus d'actions.
@@ -76,12 +77,12 @@ fun AppModel.openInAppItem(sourceID: String, raw: String, type: String): MenuIte
 
 fun AppModel.toggleFavorite(f: Favorite) {
     val i = favorites.indexOfFirst { it.itemKey == f.itemKey }
-    if (i >= 0) { favorites.removeAt(i); show("« ${f.title} » retiré des favoris") }
-    else { favorites.add(f); show("« ${f.title} » ajouté aux favoris") }
+    if (i >= 0) { favorites.removeAt(i); show(tr("« {0} » retiré des favoris", f.title)) }
+    else { favorites.add(f); show(tr("« {0} » ajouté aux favoris", f.title)) }
     FavoriteStore.save(prefs, favorites)
     refreshAll()
     // Dernier favori retiré depuis le menu Favoris : retour à l'accueil (le menu n'existe plus).
-    if (favorites.isEmpty() && stack.any { it.title == "Favoris" }) popToRoot()
+    if (favorites.isEmpty() && stack.any { it.title == tr("Favoris") }) popToRoot()
 }
 
 /** Connexion supprimée : ses favoris aussi. */
@@ -97,35 +98,35 @@ fun AppModel.removeFavorites(connectionID: String) {
 fun AppModel.favoriteAction(f: Favorite): MenuItem? {
     if (connection(f.connectionID)?.kind == SourceKind.spotify) return null
     val on = isFavorite(f.itemKey)
-    return MenuItem(if (on) "☆ Retirer des favoris" else "★ Ajouter aux favoris",
-        if (on) null else "raccourci dans le menu Favoris de l'accueil", action = { toggleFavorite(f); pop() })
+    return MenuItem(if (on) tr("☆ Retirer des favoris") else tr("★ Ajouter aux favoris"),
+        if (on) null else tr("raccourci dans le menu Favoris de l'accueil"), action = { toggleFavorite(f); pop() })
 }
 
 /** Appui long sur un album. */
 fun AppModel.albumActionsScreen(c: Connection, a: AlbumItem) = Screen(a.displayTitle, build = {
     listOfNotNull(
-        MenuItem("▶ Lire", action = {
+        MenuItem(tr("▶ Lire"), action = {
             pop()
             scope.launch { try { playAndShow(dAlbumTracks(c, a), 0) } catch (e: Exception) { show(e.message ?: e.toString()) } }
         }),
         favoriteAction(Favorite(c.id, Favorite.Target.Album(a))),
         offlineGroupAction(c, a.id, OfflineIndex.Group.Kind.album, a.displayTitle, a.artist, a.cover) { dAlbumTracks(c, a) },
         openInAppItem(a.id.source, a.id.raw, "album"),
-        MenuItem("Annuler", action = { pop() }),
+        MenuItem(tr("Annuler"), action = { pop() }),
     )
 })
 
 /** Appui long sur une playlist. */
 fun AppModel.playlistActionsScreen(c: Connection, p: PlaylistItem) = Screen(p.name, build = {
-    val items = mutableListOf(MenuItem("▶ Lire", action = {
+    val items = mutableListOf(MenuItem(tr("▶ Lire"), action = {
         pop()
         scope.launch { try { playAndShow(dPlaylistTracks(c, p), 0) } catch (e: Exception) { show(e.message ?: e.toString()) } }
     }))
     favoriteAction(Favorite(c.id, Favorite.Target.Playlist(p)))?.let { items += it }
     offlineGroupAction(c, p.id, OfflineIndex.Group.Kind.playlist, p.name, c.name, p.cover) { dPlaylistTracks(c, p) }?.let { items += it }
     openInAppItem(p.id.source, p.id.raw, "playlist")?.let { items += it }
-    if (p.canDelete) items += MenuItem("Supprimer la playlist", "confirmation demandée", action = { popKeeping(); confirmDeletePlaylist(c, p) })
-    items += MenuItem("Annuler", action = { pop() })
+    if (p.canDelete) items += MenuItem(tr("Supprimer la playlist"), tr("confirmation demandée"), action = { popKeeping(); confirmDeletePlaylist(c, p) })
+    items += MenuItem(tr("Annuler"), action = { pop() })
     items
 })
 
@@ -175,25 +176,25 @@ fun AppModel.checkFavorites(force: Boolean = false) {
         FavoriteStore.save(prefs, favorites)
         refreshAll()
         if (removed.isNotEmpty()) {
-            show(if (removed.size == 1) "Favori retiré : « ${removed[0]} » n'est plus disponible" else "${removed.size} favoris retirés : plus disponibles")
+            show(if (removed.size == 1) tr("Favori retiré : « {0} » n'est plus disponible", removed[0]) else tr("{0} favoris retirés : plus disponibles", removed.size))
         }
-        if (favorites.isEmpty() && stack.any { it.title == "Favoris" }) popToRoot()
+        if (favorites.isEmpty() && stack.any { it.title == tr("Favoris") }) popToRoot()
     }
 }
 
 /** Menu « Favoris » de l'accueil : raccourcis vers des albums et des playlists, toutes connexions. */
 fun AppModel.favoritesScreen(): Screen {
     checkFavorites()
-    return Screen("Favoris", build = build@{
+    return Screen(tr("Favoris"), build = build@{
         // Favoris Spotify : retirés (règles de Spotify).
         if (favorites.any { connection(it.connectionID)?.kind == SourceKind.spotify }) {
             favorites.removeAll { connection(it.connectionID)?.kind == SourceKind.spotify }
             FavoriteStore.save(prefs, favorites)
         }
-        if (favorites.isEmpty()) return@build listOf(MenuItem("Aucun favori", "appui long sur un album ou une playlist : ★ Ajouter aux favoris"))
+        if (favorites.isEmpty()) return@build listOf(MenuItem(tr("Aucun favori"), tr("appui long sur un album ou une playlist : ★ Ajouter aux favoris")))
         favorites.mapNotNull { f ->
             val c = connection(f.connectionID) ?: return@mapNotNull null
-            val kind = when (val t = f.target) { is Favorite.Target.Album -> "Album · " + t.album.artist; is Favorite.Target.Playlist -> "Playlist" }
+            val kind = when (val t = f.target) { is Favorite.Target.Album -> tr("Album · {0}", t.album.artist); is Favorite.Target.Playlist -> tr("Playlist") }
             MenuItem(f.title, kind + " · " + c.name,
                 marks = {
                     when (val t = f.target) {
@@ -210,7 +211,7 @@ fun AppModel.favoritesScreen(): Screen {
                         }
                     }
                 },
-                longAction = { push(Screen(f.title, build = { listOfNotNull(favoriteAction(f), MenuItem("Annuler", action = { pop() })) })) })
+                longAction = { push(Screen(f.title, build = { listOfNotNull(favoriteAction(f), MenuItem(tr("Annuler"), action = { pop() })) })) })
         }
     })
 }

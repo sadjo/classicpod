@@ -62,6 +62,7 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import me.sadjo.classicpod.core.tr
 import java.text.Normalizer
 import kotlin.math.abs
 import kotlin.math.pow
@@ -190,7 +191,7 @@ fun MenuListView(model: AppModel, screen: Screen, theme: Theme) {
         } else if (screen.error != null && items.isEmpty()) {
             Column(Modifier.align(Alignment.Center).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(screen.error ?: "", color = theme.ink, textAlign = TextAlign.Center)
-                Text("appui central : réessayer", color = theme.muted, fontSize = 12.sp)
+                Text(tr("appui central : réessayer"), color = theme.muted, fontSize = 12.sp)
             }
         } else {
             // Fenêtre de lignes visibles qui suit la sélection (molette : la surbrillance se déplace, puis la liste).
@@ -324,9 +325,9 @@ private fun RowMarkView(m: RowMark, selected: Boolean, ink: Color, muted: Color,
         RowMark.explicit -> Box(Modifier.size((15 * s).dp).background(muted, RoundedCornerShape((2.5 * s).dp)), contentAlignment = Alignment.Center) {
             Text("E", color = if (selected) rowFill else theme.listTop, fontSize = (10 * s).sp, fontWeight = FontWeight.Bold)
         }
-        RowMark.favorite -> Icon(Icons.Filled.Star, "Favori", tint = if (selected) ink else hexColor("F5B82E"), modifier = Modifier.size((13 * s).dp))
-        RowMark.phone -> Icon(Icons.Filled.PhoneAndroid, "Sur le téléphone", tint = muted, modifier = Modifier.size((13 * s).dp))
-        RowMark.pending -> Icon(Icons.Filled.ArrowCircleDown, "En attente", tint = muted, modifier = Modifier.size((13 * s).dp))
+        RowMark.favorite -> Icon(Icons.Filled.Star, tr("Favori"), tint = if (selected) ink else hexColor("F5B82E"), modifier = Modifier.size((13 * s).dp))
+        RowMark.phone -> Icon(Icons.Filled.PhoneAndroid, tr("Sur le téléphone"), tint = muted, modifier = Modifier.size((13 * s).dp))
+        RowMark.pending -> Icon(Icons.Filled.ArrowCircleDown, tr("En attente"), tint = muted, modifier = Modifier.size((13 * s).dp))
     }
 }
 

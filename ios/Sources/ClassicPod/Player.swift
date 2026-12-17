@@ -11,7 +11,7 @@ final class Player {
     /// Réglage piloté par la molette sur « En cours » (appui central : réglage suivant).
     enum WheelMode: CaseIterable { case position, volume, shuffle, repeatMode }
     enum RepeatMode: String, CaseIterable, Codable { case off, all, one
-        var label: String { switch self { case .off: "Non"; case .all: "Tout"; case .one: "Titre" } }
+        var label: String { switch self { case .off: tr("Non"); case .all: tr("Tout"); case .one: tr("Titre") } }
     }
 
     private(set) var queue: [Track] = []
@@ -340,7 +340,7 @@ final class Player {
                     // AVFoundation enveloppe l'erreur du flux (ex. refus du CDN Deezer) : on montre celle d'origine.
                     let ns = it.error as NSError?
                     let under = ns?.userInfo[NSUnderlyingErrorKey] as? NSError
-                    let msg = (under?.domain == "Deezer" ? under : ns)?.localizedDescription ?? "fichier illisible"
+                    let msg = (under?.domain == "Deezer" ? under : ns)?.localizedDescription ?? tr("fichier illisible")
                     Task { @MainActor in self?.failed(msg) }
                 }
                 if position > 0 { await self.player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
@@ -373,7 +373,7 @@ final class Player {
         startWatch = Task { [weak self] in
             try? await Task.sleep(for: .seconds(15))
             guard let self, !Task.isCancelled, self.index == i, !self.audible, self.isPlaying else { return }
-            self.failed("le titre ne démarre pas")
+            self.failed(tr("le titre ne démarre pas"))
         }
     }
 
@@ -383,7 +383,7 @@ final class Player {
             retriedInterruption = true
             load(start: true, at: time)                 // reprise à la même position
         } else {
-            failed(msg ?? "lecture interrompue")
+            failed(msg ?? tr("lecture interrompue"))
         }
     }
 
@@ -393,7 +393,7 @@ final class Player {
         startWatch?.cancel()
         player.pause(); isPlaying = false; audible = false; buffering = false
         let name = sourceName(t)
-        errorMessage = "Titre indisponible" + (name.isEmpty ? "" : " (\(name))") + " : \(msg)"
+        errorMessage = name.isEmpty ? tr("Titre indisponible : {0}", msg) : tr("Titre indisponible ({0}) : {1}", name, msg)
         // Spotify : pas de passage automatique au titre suivant (le problème vient de l'app Spotify, pas du titre).
         guard index + 1 < queue.count || repeatMode != .off, !remoteRetryOnReturn, remoteFor(t) == nil else { return }
         pendingSkip = true; skipDelay = skipAfter

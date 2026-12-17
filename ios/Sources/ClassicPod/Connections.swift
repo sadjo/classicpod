@@ -174,17 +174,17 @@ extension AppModel {
             for (k, v) in try await verifyServer(kind, url: url, account: account, password: password, deviceID: cfg.id) {
                 Keychain.set("\(cfg.id).\(k)", v)
             }
-        } catch SourceError.needsLogin { throw SourceError.message("Identifiant ou mot de passe incorrect.") }
+        } catch SourceError.needsLogin { throw SourceError.message(tr("Identifiant ou mot de passe incorrect.")) }
         addConnection(Connection(config: cfg))
     }
 
     func loginServer(_ c: Connection, account: String, password: String) async throws {
-        guard let url = URL(string: c.config.url) else { throw SourceError.message("Adresse invalide") }
+        guard let url = URL(string: c.config.url) else { throw SourceError.message(tr("Adresse invalide")) }
         do {
             for (k, v) in try await verifyServer(c.kind, url: url, account: account, password: password, deviceID: c.id) {
                 Keychain.set(c.secretKey(k), v)
             }
-        } catch SourceError.needsLogin { throw SourceError.message("Identifiant ou mot de passe incorrect.") }
+        } catch SourceError.needsLogin { throw SourceError.message(tr("Identifiant ou mot de passe incorrect.")) }
         c.config.account = account
         c.rebuild()
         saveConnections()
@@ -205,7 +205,7 @@ extension AppModel {
 
     func loginDone(_ c: Connection) {
         sheet = nil
-        show("Connecté à « \(c.name) »")
+        show(tr("Connecté à « {0} »", c.name))
         stack.forEach { $0.refresh() }
         let a = afterLogin; afterLogin = nil
         a?()
@@ -217,7 +217,7 @@ extension AppModel {
         c.forgetSecrets()
         c.connected = false
         dataCache.clear()
-        show("Déconnecté de « \(c.name) »")
+        show(tr("Déconnecté de « {0} »", c.name))
         stack.forEach { $0.refresh() }
     }
 
@@ -226,7 +226,7 @@ extension AppModel {
         connections.append(c)
         saveConnections()
         sheet = nil
-        show("« \(c.name) » ajoutée à l'accueil")
+        show(tr("« {0} » ajoutée à l'accueil", c.name))
         stack.forEach { $0.refresh() }
     }
 
@@ -239,14 +239,14 @@ extension AppModel {
         settings.playlistOrders = settings.playlistOrders.filter { !$0.key.hasPrefix(c.id + "|") }
         saveConnections()
         dataCache.clear()
-        show("« \(c.name) » supprimée")
+        show(tr("« {0} » supprimée", c.name))
     }
 
     func moveConnectionUp(_ c: Connection) {
         guard let i = connections.firstIndex(where: { $0.id == c.id }), i > 0 else { return }
         connections.swapAt(i, i - 1)
         saveConnections()
-        show("Ordre enregistré")
+        show(tr("Ordre enregistré"))
     }
 
     /// Nouvelle adresse (vérifiée avant) ; la session est oubliée si l'adresse change.
@@ -258,7 +258,7 @@ extension AppModel {
         c.rebuild()
         saveConnections()
         sheet = nil
-        show(c.connected ? "Adresse enregistrée" : "Adresse enregistrée — reconnectez-vous")
+        show(c.connected ? tr("Adresse enregistrée") : tr("Adresse enregistrée — reconnectez-vous"))
         stack.forEach { $0.refresh() }
     }
 
@@ -268,7 +268,7 @@ extension AppModel {
         c.rebuild()
         saveConnections()
         dataCache.clear()                      // listes déjà vues : recalculées avec le nouveau filtre
-        show(on ? "« \(c.name) » : espace personnel seulement" : "« \(c.name) » : espaces personnel et partagé")
+        show(on ? tr("« {0} » : espace personnel seulement", c.name) : tr("« {0} » : espaces personnel et partagé", c.name))
         refreshAll()
     }
 

@@ -22,6 +22,7 @@ import me.sadjo.classicpod.core.StreamSource
 import me.sadjo.classicpod.core.Track
 import me.sadjo.classicpod.core.await
 import me.sadjo.classicpod.core.formatDuration
+import me.sadjo.classicpod.core.tr
 import okhttp3.Request
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -155,11 +156,11 @@ class OfflineStore(context: Context, private val scope: CoroutineScope) {
             } catch (e: SourceError.Unavailable) {
                 index = index.drop(t.id)
             } catch (e: SourceError.RateLimited) {
-                if (limited >= 3) { failed[t.id.key] = e.message ?: "trop de demandes" } else {
+                if (limited >= 3) { failed[t.id.key] = e.message ?: tr("trop de demandes") } else {
                     // Le service ralentit : on attend (1, 2 puis 4 min) et on reprend le même titre.
                     limited++
                     val minutes = 1 shl (limited - 1)
-                    pausedReason = "le service limite les téléchargements : reprise dans $minutes min"
+                    pausedReason = tr("le service limite les téléchargements : reprise dans {0} min", minutes)
                     wait = 60_000L * minutes
                 }
             } catch (e: Exception) {
@@ -190,7 +191,7 @@ class OfflineStore(context: Context, private val scope: CoroutineScope) {
             val resp = try { http.newCall(b.build()).await() } catch (e: CancellationException) { throw e } catch (e: Exception) { throw SourceError.network(e) }
             resp.use { r ->
                 SourceError.http(r.code)?.let { throw it }
-                val body = r.body ?: throw SourceError.Message("réponse vide")
+                val body = r.body ?: throw SourceError.Message(tr("réponse vide"))
                 val name = OfflineIndex.fileName(t.id, OfflineIndex.ext(r.header("Content-Type"), r.request.url.pathSegments.lastOrNull()))
                 val target = File(dir, name)
                 val total = body.contentLength()
@@ -216,7 +217,7 @@ class OfflineStore(context: Context, private val scope: CoroutineScope) {
                         }
                     }
                     target.delete()
-                    if (!tmp.renameTo(target)) throw SourceError.Message("fichier non enregistré")
+                    if (!tmp.renameTo(target)) throw SourceError.Message(tr("fichier non enregistré"))
                 }
                 name to target.length()
             }
@@ -240,42 +241,42 @@ fun AppModel.offlineHomeItem(): MenuItem? {
     val d = offline.downloading
     val why = offline.pausedReason
     val sub = when {
-        d != null -> "téléchargement ${offline.doneInRun + 1}/${offline.doneInRun + offline.pendingCount} · ${d.displayTitle}"
-        why != null && offline.pendingCount > 0 -> "${offline.pendingCount} en attente · $why"
-        else -> "$kept titre${if (kept > 1) "s" else ""} · ${formatBytes(offline.index.totalSize)}"
+        d != null -> tr("téléchargement {0}/{1} · {2}", offline.doneInRun + 1, offline.doneInRun + offline.pendingCount, d.displayTitle)
+        why != null && offline.pendingCount > 0 -> tr("{0} en attente · {1}", offline.pendingCount, why)
+        else -> if (kept > 1) tr("{0} titres · {1}", kept, formatBytes(offline.index.totalSize)) else tr("{0} titre · {1}", kept, formatBytes(offline.index.totalSize))
     }
-    return MenuItem("Sur le téléphone", sub, chevron = true, icon = MenuIcon.Source(SourceKind.local), action = { push(offlineScreen()) })
+    return MenuItem(tr("Sur le téléphone"), sub, chevron = true, icon = MenuIcon.Source(SourceKind.local), action = { push(offlineScreen()) })
 }
 
-fun AppModel.offlineScreen() = Screen("Sur le téléphone", build = {
+fun AppModel.offlineScreen() = Screen(tr("Sur le téléphone"), build = {
     val idx = offline.index
     val tracks = idx.keptTracks
     val items = mutableListOf<MenuItem>()
     val d = offline.downloading
     if (d != null) {
-        items += MenuItem("↓ ${d.displayTitle}", "téléchargement · encore ${offline.pendingCount} titre(s)",
+        items += MenuItem("↓ ${d.displayTitle}", tr("téléchargement · encore {0} titre(s)", offline.pendingCount),
             if (offline.progress > 0) "${(offline.progress * 100).toInt()} %" else null)
     } else if (offline.pendingCount > 0) {
         val failed = offline.failures.size
-        items += MenuItem("${offline.pendingCount} titre(s) en attente",
-            offline.pausedReason ?: if (failed > 0) "$failed en échec · appui court : réessayer" else null,
+        items += MenuItem(tr("{0} titre(s) en attente", offline.pendingCount),
+            offline.pausedReason ?: if (failed > 0) tr("{0} en échec · appui court : réessayer", failed) else null,
             action = { offline.resume(retryFailed = true); top.refresh() })
     }
     if (offline.failures.isNotEmpty()) {
-        items += MenuItem("Échecs", "raison de chaque échec", "${offline.failures.size}", chevron = true, action = { push(offlineFailuresScreen()) })
+        items += MenuItem(tr("Échecs"), tr("raison de chaque échec"), "${offline.failures.size}", chevron = true, action = { push(offlineFailuresScreen()) })
     }
-    if (tracks.isNotEmpty()) items += MenuItem("⤮ Aléatoire", detail = "${tracks.size}", action = { playAndShow(tracks.shuffled(), 0) })
+    if (tracks.isNotEmpty()) items += MenuItem(tr("⤮ Aléatoire"), detail = "${tracks.size}", action = { playAndShow(tracks.shuffled(), 0) })
     val albums = idx.groups.filter { it.kind == OfflineIndex.Group.Kind.album }.sortedBy { it.title.lowercase() }
     val playlists = idx.groups.filter { it.kind == OfflineIndex.Group.Kind.playlist }.sortedBy { it.title.lowercase() }
-    if (albums.isNotEmpty()) items += MenuItem("Albums", detail = "${albums.size}", chevron = true, action = { push(offlineGroupsScreen("Albums", albums)) })
-    if (playlists.isNotEmpty()) items += MenuItem("Playlists", detail = "${playlists.size}", chevron = true, action = { push(offlineGroupsScreen("Playlists", playlists)) })
-    if (tracks.isNotEmpty()) items += MenuItem("Morceaux", detail = "${tracks.size}", chevron = true, action = { push(offlineTracksScreen("Morceaux", tracks)) })
-    items += MenuItem("Espace utilisé", detail = formatBytes(idx.totalSize))
-    items += MenuItem("Tout retirer du téléphone", "confirmation demandée", action = {
-        push(Screen("Tout retirer ?", build = {
+    if (albums.isNotEmpty()) items += MenuItem(tr("Albums"), detail = "${albums.size}", chevron = true, action = { push(offlineGroupsScreen(tr("Albums"), albums)) })
+    if (playlists.isNotEmpty()) items += MenuItem(tr("Playlists"), detail = "${playlists.size}", chevron = true, action = { push(offlineGroupsScreen(tr("Playlists"), playlists)) })
+    if (tracks.isNotEmpty()) items += MenuItem(tr("Morceaux"), detail = "${tracks.size}", chevron = true, action = { push(offlineTracksScreen(tr("Morceaux"), tracks)) })
+    items += MenuItem(tr("Espace utilisé"), detail = formatBytes(idx.totalSize))
+    items += MenuItem(tr("Tout retirer du téléphone"), tr("confirmation demandée"), action = {
+        push(Screen(tr("Tout retirer ?"), build = {
             listOf(
-                MenuItem("Annuler", action = { pop() }),
-                MenuItem("Retirer les ${idx.entries.size} titres", action = { offline.removeAll(); popToRoot(); show("Plus aucun titre sur le téléphone") }),
+                MenuItem(tr("Annuler"), action = { pop() }),
+                MenuItem(tr("Retirer les {0} titres", idx.entries.size), action = { offline.removeAll(); popToRoot(); show(tr("Plus aucun titre sur le téléphone")) }),
             )
         }))
     })
@@ -283,14 +284,14 @@ fun AppModel.offlineScreen() = Screen("Sur le téléphone", build = {
 })
 
 /** Titres en échec, avec la raison donnée par le service (début en sous-titre, texte complet à l'appui). */
-fun AppModel.offlineFailuresScreen() = Screen("Échecs", build = {
+fun AppModel.offlineFailuresScreen() = Screen(tr("Échecs"), build = {
     val list = offline.failures
-    if (list.isEmpty()) listOf(MenuItem("Plus aucun échec")) else
-        listOf(MenuItem("Tout réessayer", detail = "${list.size}", action = { offline.resume(retryFailed = true); pop() })) +
+    if (list.isEmpty()) listOf(MenuItem(tr("Plus aucun échec"))) else
+        listOf(MenuItem(tr("Tout réessayer"), detail = "${list.size}", action = { offline.resume(retryFailed = true); pop() })) +
             list.map { (t, reason) ->
                 MenuItem(t.displayTitle, reason, chevron = true, action = {
-                    push(guideScreen("Échec", listOf(GuidePage(GuideSymbol.Warning, t.displayTitle, listOf(t.artist, reason).filter { it.isNotEmpty() })),
-                        finishLabel = "Retour") { pop() })
+                    push(guideScreen(tr("Échec"), listOf(GuidePage(GuideSymbol.Warning, t.displayTitle, listOf(t.artist, reason).filter { it.isNotEmpty() })),
+                        finishLabel = tr("Retour")) { pop() })
                 })
             }
 })
@@ -306,8 +307,8 @@ fun AppModel.offlineGroupsScreen(title: String, groups: List<OfflineIndex.Group>
 
 fun AppModel.offlineTracksScreen(title: String, tracks: List<Track>) = Screen(title, build = {
     listOf(
-        MenuItem("▶ Tout lire", detail = "${tracks.size}", action = { playAndShow(tracks, 0) }),
-        MenuItem("⤮ Aléatoire", action = { playAndShow(tracks.shuffled(), 0) }),
+        MenuItem(tr("▶ Tout lire"), detail = "${tracks.size}", action = { playAndShow(tracks, 0) }),
+        MenuItem(tr("⤮ Aléatoire"), action = { playAndShow(tracks.shuffled(), 0) }),
     ) + tracks.mapIndexed { i, t ->
         MenuItem(t.displayTitle, t.artist, formatDuration(t.duration.toDouble()), action = { playAndShow(tracks, i) },
             longAction = { push(trackActionsScreen(t)) })
@@ -316,9 +317,9 @@ fun AppModel.offlineTracksScreen(title: String, tracks: List<Track>) = Screen(ti
 
 fun AppModel.offlineGroupActions(g: OfflineIndex.Group) = Screen(g.title, build = {
     listOf(
-        MenuItem("▶ Lire", action = { pop(); playAndShow(offline.index.tracks(g), 0) }),
-        MenuItem("✕ Retirer du téléphone", action = { offline.removeGroup(g.id); pop(); show("« ${g.title} » retiré du téléphone") }),
-        MenuItem("Annuler", action = { pop() }),
+        MenuItem(tr("▶ Lire"), action = { pop(); playAndShow(offline.index.tracks(g), 0) }),
+        MenuItem(tr("✕ Retirer du téléphone"), action = { offline.removeGroup(g.id); pop(); show(tr("« {0} » retiré du téléphone", g.title)) }),
+        MenuItem(tr("Annuler"), action = { pop() }),
     )
 })
 
@@ -328,10 +329,10 @@ fun AppModel.offlineGroupActions(g: OfflineIndex.Group) = Screen(g.title, build 
 fun AppModel.offlineTrackAction(t: Track): MenuItem? {
     if (connection(t.id.source)?.kind == SourceKind.spotify) return null
     if (offline.isWanted(t)) {
-        return MenuItem("✕ Retirer du téléphone", if (offline.isKept(t)) null else "téléchargement en attente",
-            action = { offline.remove(t); pop(); show("Titre retiré du téléphone") })
+        return MenuItem(tr("✕ Retirer du téléphone"), if (offline.isKept(t)) null else tr("téléchargement en attente"),
+            action = { offline.remove(t); pop(); show(tr("Titre retiré du téléphone")) })
     }
-    return MenuItem("↓ Garder sur le téléphone", "écoute sans réseau", action = { keepOnPhone(listOf(t)); pop() })
+    return MenuItem(tr("↓ Garder sur le téléphone"), tr("écoute sans réseau"), action = { keepOnPhone(listOf(t)); pop() })
 }
 
 /** Album ou playlist entier. */
@@ -339,9 +340,9 @@ fun AppModel.offlineGroupAction(c: Connection, id: ItemID, kind: OfflineIndex.Gr
                                 cover: CoverRef?, tracks: suspend () -> List<Track>): MenuItem? {
     if (c.kind == SourceKind.spotify) return null
     if (offline.group(id, kind, title) != null) {
-        return MenuItem("✕ Retirer du téléphone", action = { offline.removeGroup(id); pop(); show("« $title » retiré du téléphone") })
+        return MenuItem(tr("✕ Retirer du téléphone"), action = { offline.removeGroup(id); pop(); show(tr("« {0} » retiré du téléphone", title)) })
     }
-    return MenuItem("↓ Garder sur le téléphone", "écoute sans réseau", action = {
+    return MenuItem(tr("↓ Garder sur le téléphone"), tr("écoute sans réseau"), action = {
         pop()
         scope.launch {
             try {
@@ -356,7 +357,7 @@ fun AppModel.keepOnPhone(tracks: List<Track>, group: OfflineIndex.Group? = null)
     offline.keep(tracks, group)
     covers.prefetch((listOf(group?.cover) + tracks.map { it.cover }).filterNotNull())   // pochettes en cache pour le hors-ligne
     val n = tracks.size
-    var msg = if (n == 1) "Titre gardé sur le téléphone" else "$n titres gardés sur le téléphone"
+    var msg = if (n == 1) tr("Titre gardé sur le téléphone") else tr("{0} titres gardés sur le téléphone", n)
     (offline.pausedReason ?: offline.blocker())?.let { msg += " ($it)" }
     show(msg)
 }

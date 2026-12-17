@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import me.sadjo.classicpod.core.HapticLevel
+import me.sadjo.classicpod.core.tr
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -150,8 +151,8 @@ class BatteryWatch(context: Context) {
 
 /** Taille lisible (« 1,2 Go »). */
 fun formatBytes(n: Long): String = when {
-    n >= 1L shl 30 -> String.format(java.util.Locale.FRENCH, "%.1f Go", n / 1073741824.0)
-    n >= 1L shl 20 -> String.format(java.util.Locale.FRENCH, "%.1f Mo", n / 1048576.0)
-    n >= 1L shl 10 -> "${n / 1024} Ko"
-    else -> "$n octets"
+    n >= 1L shl 30 -> tr("{0} Go", String.format(java.util.Locale.FRENCH, "%.1f", n / 1073741824.0))
+    n >= 1L shl 20 -> tr("{0} Mo", String.format(java.util.Locale.FRENCH, "%.1f", n / 1048576.0))
+    n >= 1L shl 10 -> tr("{0} Ko", n / 1024)
+    else -> tr("{0} octets", n)
 }

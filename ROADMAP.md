@@ -1,5 +1,7 @@
 # Feuille de route
 
+<sub>[🇬🇧 English](ROADMAP.en.md)</sub>
+
 Ce qui arrive dans ClassicPod. Les priorités évoluent selon vos retours : proposez une idée ou votez pour une
 fonction en ouvrant un [ticket « Proposer une évolution »](https://github.com/sadjo/classicpod/issues/new/choose).
 
@@ -88,4 +90,4 @@ Une nouvelle connexion « Sur l'iPhone » pour écouter vos propres fichiers, sa
 
 ---
 
-Les fonctions déjà disponibles sont décrites dans le [mode d'emploi](https://sadjo.github.io/classicpod/documentation.html).
+Les fonctions déjà disponibles sont décrites dans le [mode d'emploi](https://sadjo.github.io/classicpod/fr/documentation.html).

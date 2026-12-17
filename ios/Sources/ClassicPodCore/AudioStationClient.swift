@@ -30,19 +30,19 @@ public enum AudioStationError: Error, LocalizedError, Equatable, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .otpRequired: "Code de vérification demandé."
-        case .wrongOTP: "Code de vérification incorrect."
-        case .wrongCredentials: "Identifiant ou mot de passe incorrect."
-        case .accountDisabled: "Ce compte DSM est désactivé."
-        case .permissionDenied: "Ce compte n'a pas accès à Audio Station."
-        case .ipBlocked: "Adresse IP bloquée par DSM (trop d'échecs)."
-        case .notLoggedIn: "Session expirée : reconnexion nécessaire."
-        case .badAddress: "Adresse du serveur invalide."
-        case .http(let c): "Le serveur a répondu HTTP \(c)."
-        case .api(let api, let code): "Erreur \(code) de \(api)."
-        case .network(let m): "Réseau : \(m)"
-        case .timeout: "Le serveur ne répond pas à temps."
-        case .decoding(let m): "Réponse inattendue : \(m)"
+        case .otpRequired: tr("Code de vérification demandé.")
+        case .wrongOTP: tr("Code de vérification incorrect.")
+        case .wrongCredentials: tr("Identifiant ou mot de passe incorrect.")
+        case .accountDisabled: tr("Ce compte DSM est désactivé.")
+        case .permissionDenied: tr("Ce compte n'a pas accès à Audio Station.")
+        case .ipBlocked: tr("Adresse IP bloquée par DSM (trop d'échecs).")
+        case .notLoggedIn: tr("Session expirée : reconnexion nécessaire.")
+        case .badAddress: tr("Adresse du serveur invalide.")
+        case .http(let c): tr("Le serveur a répondu HTTP {0}.", c)
+        case .api(let api, let code): tr("Erreur {0} de {1}.", code, api)
+        case .network(let m): tr("Réseau : {0}", m)
+        case .timeout: tr("Le serveur ne répond pas à temps.")
+        case .decoding(let m): tr("Réponse inattendue : {0}", m)
         }
     }
 
@@ -65,7 +65,7 @@ public enum StreamQuality: String, CaseIterable, Codable, Sendable {
     case original, mp3_320, mp3_192, mp3_128
     public var label: String {
         switch self {
-        case .original: "Original"
+        case .original: tr("Original")
         case .mp3_320: "MP3 320"
         case .mp3_192: "MP3 192"
         case .mp3_128: "MP3 128"
@@ -150,7 +150,7 @@ public actor AudioStationClient {
         let raw: [String: Info] = try await fetch(url, decoder: JSONDecoder(), api: "SYNO.API.Info", snakeKeys: true)
         apis = raw.mapValues { ($0.path, $0.maxVersion) }
         if apis["SYNO.AudioStation.Song"] == nil {
-            throw AudioStationError.decoding("Audio Station n'est pas installé sur ce NAS")
+            throw AudioStationError.decoding(tr("Audio Station n'est pas installé sur ce NAS"))
         }
     }
 
@@ -266,7 +266,7 @@ public actor AudioStationClient {
         // Liste prédéfinie __SYNO_AUDIO_SHARED_SONGS__ : nom affiché par Audio Station (texte « shared_songs_playlist »).
         return r.playlists.map { p in
             var p = p
-            if p.isPredefined { p.name = "Morceaux partagés" }
+            if p.isPredefined { p.name = tr("Morceaux partagés") }
             return p
         }
     }

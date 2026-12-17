@@ -14,7 +14,7 @@ public enum SourceKind: String, Codable, CaseIterable, Sendable {
         case .subsonic: "Subsonic / OpenSubsonic"
         case .jellyfin: "Jellyfin / Emby"
         case .spotify: "Spotify"
-        case .local: "Sur l'iPhone"
+        case .local: tr("Sur l'iPhone")
         }
     }
     /// Pastille courte (listes de la vue unifiée).
@@ -73,7 +73,7 @@ public struct ArtistItem: Codable, Hashable, Sendable {
     public var name: String
     public var cover: CoverRef?
     public init(id: ItemID, name: String, cover: CoverRef? = nil) { self.id = id; self.name = name; self.cover = cover }
-    public var displayName: String { name.isEmpty ? "Artiste inconnu" : name }
+    public var displayName: String { name.isEmpty ? tr("Artiste inconnu") : name }
 }
 
 public struct AlbumItem: Codable, Hashable, Sendable {
@@ -85,14 +85,14 @@ public struct AlbumItem: Codable, Hashable, Sendable {
     public init(id: ItemID, title: String, artist: String, year: Int? = nil, cover: CoverRef? = nil) {
         self.id = id; self.title = title; self.artist = artist; self.year = year; self.cover = cover
     }
-    public var displayTitle: String { title.isEmpty ? "Album inconnu" : title }
+    public var displayTitle: String { title.isEmpty ? tr("Album inconnu") : title }
 }
 
 public struct GenreItem: Codable, Hashable, Sendable {
     public var id: ItemID
     public var name: String
     public init(id: ItemID, name: String) { self.id = id; self.name = name }
-    public var displayName: String { name.isEmpty ? "Genre inconnu" : name }
+    public var displayName: String { name.isEmpty ? tr("Genre inconnu") : name }
 }
 
 public struct Track: Codable, Hashable, Identifiable, Sendable {
@@ -115,7 +115,7 @@ public struct Track: Codable, Hashable, Identifiable, Sendable {
         self.track = track; self.disc = disc; self.duration = duration; self.rating = rating; self.cover = cover
         self.explicit = explicit
     }
-    public var displayTitle: String { title.isEmpty ? "Sans titre" : title }
+    public var displayTitle: String { title.isEmpty ? tr("Sans titre") : title }
 }
 
 public struct PlaylistItem: Codable, Hashable, Sendable {
@@ -176,13 +176,13 @@ public enum SourceError: Error, LocalizedError, Equatable, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .needsLogin: "Identifiants refusés : reconnexion nécessaire."
-        case .unsupported: "Non disponible pour ce service."
+        case .needsLogin: tr("Identifiants refusés : reconnexion nécessaire.")
+        case .unsupported: tr("Non disponible pour ce service.")
         case .message(let m): m
-        case .unreachable(let m): "Serveur injoignable" + (m.isEmpty ? "." : " (\(m)).")
-        case .timeout: "Le serveur ne répond pas à temps."
-        case .server(let c): "Erreur du serveur (HTTP \(c))."
-        case .rateLimited: "Trop de demandes : le service ralentit (HTTP 429)."
+        case .unreachable(let m): m.isEmpty ? tr("Serveur injoignable.") : tr("Serveur injoignable ({0}).", m)
+        case .timeout: tr("Le serveur ne répond pas à temps.")
+        case .server(let c): tr("Erreur du serveur (HTTP {0}).", c)
+        case .rateLimited: tr("Trop de demandes : le service ralentit (HTTP 429).")
         case .unavailable(let m): m
         }
     }
@@ -198,10 +198,10 @@ public enum SourceError: Error, LocalizedError, Equatable, Sendable {
         guard let u = error as? URLError else { return .unreachable(error.localizedDescription) }
         switch u.code {
         case .timedOut: return .timeout
-        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed: return .unreachable("pas de réseau")
-        case .cannotFindHost, .dnsLookupFailed: return .unreachable("adresse inconnue")
-        case .cannotConnectToHost: return .unreachable("connexion refusée")
-        case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate: return .unreachable("certificat")
+        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed: return .unreachable(tr("pas de réseau"))
+        case .cannotFindHost, .dnsLookupFailed: return .unreachable(tr("adresse inconnue"))
+        case .cannotConnectToHost: return .unreachable(tr("connexion refusée"))
+        case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate: return .unreachable(tr("certificat"))
         default: return .unreachable(u.localizedDescription)
         }
     }
@@ -213,7 +213,7 @@ public enum SourceError: Error, LocalizedError, Equatable, Sendable {
         case 401, 403: .needsLogin
         case 429: .rateLimited
         case 500...: .server(code)
-        default: .message("Réponse inattendue du serveur (HTTP \(code)).")
+        default: .message(tr("Réponse inattendue du serveur (HTTP {0}).", code))
         }
     }
 }

@@ -44,10 +44,10 @@ extension AppModel {
     /// Lien vers Spotify pour un contenu Spotify (titre, album, artiste, playlist).
     func spotifyLinkItem(_ type: String, _ raw: String) -> MenuItem? {
         if SpotifyBrand.installed, let u = SpotifyBrand.url(type, raw) {
-            return MenuItem(title: "Écouter sur Spotify", subtitle: "ouvre l'app Spotify", icon: .source(.spotify),
+            return MenuItem(title: tr("Écouter sur Spotify"), subtitle: tr("ouvre l'app Spotify"), icon: .source(.spotify),
                             action: { [unowned self] in pop(); UIApplication.shared.open(u) })
         }
-        return MenuItem(title: "Obtenir Spotify gratuitement", subtitle: "App Store", icon: .source(.spotify),
+        return MenuItem(title: tr("Obtenir Spotify gratuitement"), subtitle: "App Store", icon: .source(.spotify),
                         action: { [unowned self] in pop(); UIApplication.shared.open(SpotifyBrand.appStore) })
     }
 

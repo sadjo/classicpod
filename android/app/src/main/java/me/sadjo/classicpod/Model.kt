@@ -24,6 +24,7 @@ import me.sadjo.classicpod.core.SpotifyAuth
 import me.sadjo.classicpod.core.SpotifyLog
 import me.sadjo.classicpod.core.SpotifySource
 import me.sadjo.classicpod.core.StreamSource
+import me.sadjo.classicpod.core.tr
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -166,7 +167,7 @@ class AppModel(val context: Context) {
             // Titre gardé sur le téléphone : fichier local, sans réseau.
             val f = offline.file(t)
             if (f != null) StreamSource.File(f.path) else {
-                val c = connection(t.id.source) ?: throw SourceError.Message("Connexion supprimée")
+                val c = connection(t.id.source) ?: throw SourceError.Message(tr("Connexion supprimée"))
                 val q = if (network.onCellular) settings.cellularQuality else settings.wifiQuality
                 try { withContext(Dispatchers.Default) { c.source.stream(t, q) } }
                 catch (e: SourceError.NeedsLogin) { sessionLost(c); throw e }
@@ -187,9 +188,9 @@ class AppModel(val context: Context) {
         player.sourceName = { t -> connection(t.id.source)?.name ?: "" }
         player.errorNote = { show(it) }
         player.onCellular = { network.onCellular }
-        network.onReconnect = { show("Réseau rétabli"); checkAll(); offline.resume() }
+        network.onReconnect = { show(tr("Réseau rétabli")); checkAll(); offline.resume() }
         offline.fetch = { t ->
-            val c = connection(t.id.source) ?: throw SourceError.Message("Connexion supprimée")
+            val c = connection(t.id.source) ?: throw SourceError.Message(tr("Connexion supprimée"))
             if (c.kind == SourceKind.spotify) throw SourceError.Unsupported
             try { withContext(Dispatchers.Default) { c.source.stream(t, settings.offlineQuality) } }
             catch (e: SourceError.NeedsLogin) { sessionLost(c); throw e }
@@ -202,8 +203,8 @@ class AppModel(val context: Context) {
         }
         offline.blocker = {
             when {
-                !network.online -> "en attente du réseau"
-                network.onCellular && !settings.offlineCellular -> "en attente du Wi-Fi (4G / 5G non autorisée)"
+                !network.online -> tr("en attente du réseau")
+                network.onCellular && !settings.offlineCellular -> tr("en attente du Wi-Fi (4G / 5G non autorisée)")
                 else -> null
             }
         }
@@ -286,7 +287,7 @@ class AppModel(val context: Context) {
             throw e
         } catch (e: SourceError.NeedsLogin) {
             connection(s.sourceID)?.let { sessionLost(it) }
-            s.error = "Connexion requise"
+            s.error = tr("Connexion requise")
         } catch (e: Exception) {
             connection(s.sourceID)?.let { noteFailure(it, s.title, e) }
             s.error = e.message ?: e.toString()
@@ -319,7 +320,7 @@ class AppModel(val context: Context) {
         }
         if (s.error != null && s.items.isEmpty()) {
             val c = connection(s.sourceID)
-            if (s.error == "Connexion requise" && c != null) requireLogin(c) { reload(s) } else reload(s)
+            if (s.error == tr("Connexion requise") && c != null) requireLogin(c) { reload(s) } else reload(s)
             return
         }
         s.items.getOrNull(s.selection)?.action?.invoke()

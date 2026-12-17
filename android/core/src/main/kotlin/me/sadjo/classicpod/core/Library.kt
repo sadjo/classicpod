@@ -14,12 +14,21 @@ import javax.net.ssl.SSLException
 
 /** Type de connexion. */
 @Serializable
-enum class SourceKind(val label: String, val badge: String) {
-    audioStation("Synology Audio Station", "SYNOLOGY"),
-    subsonic("Subsonic / OpenSubsonic", "SUBSONIC"),
-    jellyfin("Jellyfin / Emby", "JELLYFIN"),
-    spotify("Spotify", "SPOTIFY"),
-    local("Sur le téléphone", "TÉLÉPHONE"),
+enum class SourceKind(val badge: String) {
+    audioStation("SYNOLOGY"),
+    subsonic("SUBSONIC"),
+    jellyfin("JELLYFIN"),
+    spotify("SPOTIFY"),
+    local("TÉLÉPHONE");
+
+    /** Libellé traduit à la lecture (noms de services laissés tels quels). */
+    val label: String get() = when (this) {
+        audioStation -> "Synology Audio Station"
+        subsonic -> "Subsonic / OpenSubsonic"
+        jellyfin -> "Jellyfin / Emby"
+        spotify -> "Spotify"
+        local -> tr("Sur le téléphone")
+    }
 }
 
 /** Réglages d'une connexion (sans secret : identifiants dans le coffre chiffré, clés « <id>.<nom> »). */
@@ -64,7 +73,7 @@ class CoverRef(
 
 @Serializable
 data class ArtistItem(val id: ItemID, val name: String, val cover: CoverRef? = null) {
-    val displayName: String get() = name.ifEmpty { "Artiste inconnu" }
+    val displayName: String get() = name.ifEmpty { tr("Artiste inconnu") }
 }
 
 @Serializable
@@ -75,12 +84,12 @@ data class AlbumItem(
     val year: Int? = null,
     val cover: CoverRef? = null,
 ) {
-    val displayTitle: String get() = title.ifEmpty { "Album inconnu" }
+    val displayTitle: String get() = title.ifEmpty { tr("Album inconnu") }
 }
 
 @Serializable
 data class GenreItem(val id: ItemID, val name: String) {
-    val displayName: String get() = name.ifEmpty { "Genre inconnu" }
+    val displayName: String get() = name.ifEmpty { tr("Genre inconnu") }
 }
 
 @Serializable
@@ -98,7 +107,7 @@ data class Track(
     /** Contenu explicite (Spotify) : badge « E » obligatoire dans certains pays. */
     val explicit: Boolean? = null,
 ) {
-    val displayTitle: String get() = title.ifEmpty { "Sans titre" }
+    val displayTitle: String get() = title.ifEmpty { tr("Sans titre") }
 }
 
 @Serializable
@@ -133,23 +142,33 @@ sealed class StreamSource {
     data class Remote(val uri: String) : StreamSource()
 }
 
-/** Erreurs communes des connexions. */
-sealed class SourceError(message: String) : Exception(message) {
+/** Erreurs communes des connexions. Message calculé à la lecture (traduit dans la langue de l'interface). */
+sealed class SourceError : Exception() {
     /** Identifiants absents, refusés ou expirés : se (re)connecter. */
-    data object NeedsLogin : SourceError("Identifiants refusés : reconnexion nécessaire.") { private fun readResolve(): Any = NeedsLogin }
-    data object Unsupported : SourceError("Non disponible pour ce service.") { private fun readResolve(): Any = Unsupported }
-    data class Message(val text: String) : SourceError(text)
+    data object NeedsLogin : SourceError() { private fun readResolve(): Any = NeedsLogin }
+    data object Unsupported : SourceError() { private fun readResolve(): Any = Unsupported }
+    data class Message(val text: String) : SourceError()
     /** Aucune réponse : réseau coupé, adresse fausse, serveur arrêté. */
-    data class Unreachable(val detail: String) :
-        SourceError("Serveur injoignable" + if (detail.isEmpty()) "." else " ($detail).")
+    data class Unreachable(val detail: String) : SourceError()
     /** Le serveur n'a pas répondu dans le délai. */
-    data object Timeout : SourceError("Le serveur ne répond pas à temps.") { private fun readResolve(): Any = Timeout }
+    data object Timeout : SourceError() { private fun readResolve(): Any = Timeout }
     /** Le serveur répond mais échoue (HTTP 5xx…). */
-    data class Server(val code: Int) : SourceError("Erreur du serveur (HTTP $code).")
+    data class Server(val code: Int) : SourceError()
     /** Trop de demandes : le service ralentit le client (HTTP 429). */
-    data object RateLimited : SourceError("Trop de demandes : le service ralentit (HTTP 429).") { private fun readResolve(): Any = RateLimited }
+    data object RateLimited : SourceError() { private fun readResolve(): Any = RateLimited }
     /** Titre jamais lisible par l'app : on le saute sans attendre. */
-    data class Unavailable(val text: String) : SourceError(text)
+    data class Unavailable(val text: String) : SourceError()
+
+    override val message: String get() = when (this) {
+        NeedsLogin -> tr("Identifiants refusés : reconnexion nécessaire.")
+        Unsupported -> tr("Non disponible pour ce service.")
+        is Message -> text
+        is Unreachable -> if (detail.isEmpty()) tr("Serveur injoignable.") else tr("Serveur injoignable ({0}).", detail)
+        Timeout -> tr("Le serveur ne répond pas à temps.")
+        is Server -> tr("Erreur du serveur (HTTP {0}).", code)
+        RateLimited -> tr("Trop de demandes : le service ralentit (HTTP 429).")
+        is Unavailable -> text
+    }
 
     /** Problème de réseau (relance automatique possible, liste gardée affichée). */
     val isNetwork: Boolean get() = this is Unreachable || this is Timeout || this is Server
@@ -159,10 +178,10 @@ sealed class SourceError(message: String) : Exception(message) {
         fun network(error: Throwable): SourceError = when (error) {
             is SourceError -> error
             is SocketTimeoutException -> Timeout
-            is UnknownHostException -> Unreachable("adresse inconnue")
-            is ConnectException -> Unreachable("connexion refusée")
-            is SSLException -> Unreachable("certificat")
-            is java.net.NoRouteToHostException -> Unreachable("pas de réseau")
+            is UnknownHostException -> Unreachable(tr("adresse inconnue"))
+            is ConnectException -> Unreachable(tr("connexion refusée"))
+            is SSLException -> Unreachable(tr("certificat"))
+            is java.net.NoRouteToHostException -> Unreachable(tr("pas de réseau"))
             is IOException -> if ((error.message ?: "").contains("timeout", true)) Timeout
                               else Unreachable(error.message ?: "")
             else -> Unreachable(error.message ?: error.toString())
@@ -174,7 +193,7 @@ sealed class SourceError(message: String) : Exception(message) {
             code == 401 || code == 403 -> NeedsLogin
             code == 429 -> RateLimited
             code >= 500 -> Server(code)
-            else -> Message("Réponse inattendue du serveur (HTTP $code).")
+            else -> Message(tr("Réponse inattendue du serveur (HTTP {0}).", code))
         }
     }
 }
@@ -210,11 +229,18 @@ interface MusicSource {
 
 /** Qualité de diffusion. */
 @Serializable
-enum class StreamQuality(val label: String, val bitrate: Int?) {
-    original("Original", null),
-    mp3_320("MP3 320", 320_000),
-    mp3_192("MP3 192", 192_000),
-    mp3_128("MP3 128", 128_000),
+enum class StreamQuality(val bitrate: Int?) {
+    original(null),
+    mp3_320(320_000),
+    mp3_192(192_000),
+    mp3_128(128_000);
+
+    val label: String get() = when (this) {
+        original -> tr("Original")
+        mp3_320 -> "MP3 320"
+        mp3_192 -> "MP3 192"
+        mp3_128 -> "MP3 128"
+    }
 }
 
 /** Formatage « m:ss ». */

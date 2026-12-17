@@ -18,58 +18,59 @@ extension AppModel {
         let kept = offline.index.keptTracks.count
         let sub: String
         if let d = offline.downloading {
-            sub = "téléchargement \(offline.doneInRun + 1)/\(offline.doneInRun + offline.pendingCount) · \(d.displayTitle)"
+            sub = tr("téléchargement {0}/{1} · {2}", offline.doneInRun + 1, offline.doneInRun + offline.pendingCount, d.displayTitle)
         } else if let why = offline.pausedReason, offline.pendingCount > 0 {
-            sub = "\(offline.pendingCount) en attente · \(why)"
+            sub = tr("{0} en attente · {1}", offline.pendingCount, why)
         } else {
-            sub = "\(kept) titre\(kept > 1 ? "s" : "") · \(formatBytes(offline.index.totalSize))"
+            sub = kept > 1 ? tr("{0} titres · {1}", kept, formatBytes(offline.index.totalSize))
+                           : tr("{0} titre · {1}", kept, formatBytes(offline.index.totalSize))
         }
-        return MenuItem(title: "Sur l'iPhone", subtitle: sub, chevron: true, icon: .source(.local),
+        return MenuItem(title: tr("Sur l'iPhone"), subtitle: sub, chevron: true, icon: .source(.local),
                         action: { [unowned self] in push(offlineScreen()) })
     }
 
     func offlineScreen() -> Screen {
-        Screen("Sur l'iPhone") { [unowned self] in
+        Screen(tr("Sur l'iPhone")) { [unowned self] in
             let idx = offline.index
             let tracks = idx.keptTracks
             var items: [MenuItem] = []
             if let d = offline.downloading {
-                items.append(MenuItem(title: "↓ \(d.displayTitle)", subtitle: "téléchargement · encore \(offline.pendingCount) titre(s)",
+                items.append(MenuItem(title: "↓ \(d.displayTitle)", subtitle: tr("téléchargement · encore {0} titre(s)", offline.pendingCount),
                                       detail: offline.progress > 0 ? "\(Int(offline.progress * 100)) %" : nil))
             } else if offline.pendingCount > 0 {
                 let failed = offline.failures.count
-                items.append(MenuItem(title: "\(offline.pendingCount) titre(s) en attente",
-                                      subtitle: offline.pausedReason ?? (failed > 0 ? "\(failed) en échec · appui court : réessayer" : nil),
+                items.append(MenuItem(title: tr("{0} titre(s) en attente", offline.pendingCount),
+                                      subtitle: offline.pausedReason ?? (failed > 0 ? tr("{0} en échec · appui court : réessayer", failed) : nil),
                                       action: { [unowned self] in offline.resume(retryFailed: true); top.refresh() }))
             }
             if !offline.failures.isEmpty {
-                items.append(MenuItem(title: "Échecs", subtitle: "raison de chaque échec", detail: "\(offline.failures.count)",
+                items.append(MenuItem(title: tr("Échecs"), subtitle: tr("raison de chaque échec"), detail: "\(offline.failures.count)",
                                       chevron: true, action: { [unowned self] in push(offlineFailuresScreen()) }))
             }
             if !tracks.isEmpty {
-                items.append(MenuItem(title: "⤮ Aléatoire", detail: "\(tracks.count)",
+                items.append(MenuItem(title: tr("⤮ Aléatoire"), detail: "\(tracks.count)",
                                       action: { [unowned self] in playAndShow(tracks.shuffled(), at: 0) }))
             }
             let albums = idx.groups.filter { $0.kind == .album }.sorted { $0.title.lowercased() < $1.title.lowercased() }
             let playlists = idx.groups.filter { $0.kind == .playlist }.sorted { $0.title.lowercased() < $1.title.lowercased() }
             if !albums.isEmpty {
-                items.append(MenuItem(title: "Albums", detail: "\(albums.count)", chevron: true,
-                                      action: { [unowned self] in push(offlineGroupsScreen("Albums", albums)) }))
+                items.append(MenuItem(title: tr("Albums"), detail: "\(albums.count)", chevron: true,
+                                      action: { [unowned self] in push(offlineGroupsScreen(tr("Albums"), albums)) }))
             }
             if !playlists.isEmpty {
-                items.append(MenuItem(title: "Playlists", detail: "\(playlists.count)", chevron: true,
-                                      action: { [unowned self] in push(offlineGroupsScreen("Playlists", playlists)) }))
+                items.append(MenuItem(title: tr("Playlists"), detail: "\(playlists.count)", chevron: true,
+                                      action: { [unowned self] in push(offlineGroupsScreen(tr("Playlists"), playlists)) }))
             }
             if !tracks.isEmpty {
-                items.append(MenuItem(title: "Morceaux", detail: "\(tracks.count)", chevron: true,
-                                      action: { [unowned self] in push(offlineTracksScreen("Morceaux", tracks)) }))
+                items.append(MenuItem(title: tr("Morceaux"), detail: "\(tracks.count)", chevron: true,
+                                      action: { [unowned self] in push(offlineTracksScreen(tr("Morceaux"), tracks)) }))
             }
-            items.append(MenuItem(title: "Espace utilisé", detail: formatBytes(idx.totalSize)))
-            items.append(MenuItem(title: "Tout retirer de l'iPhone", subtitle: "confirmation demandée", action: { [unowned self] in
-                push(Screen("Tout retirer ?") { [unowned self] in [
-                    MenuItem(title: "Annuler", action: { [unowned self] in pop() }),
-                    MenuItem(title: "Retirer les \(idx.entries.count) titres", action: { [unowned self] in
-                        offline.removeAll(); popToRoot(); show("Plus aucun titre sur l'iPhone")
+            items.append(MenuItem(title: tr("Espace utilisé"), detail: formatBytes(idx.totalSize)))
+            items.append(MenuItem(title: tr("Tout retirer de l'iPhone"), subtitle: tr("confirmation demandée"), action: { [unowned self] in
+                push(Screen(tr("Tout retirer ?")) { [unowned self] in [
+                    MenuItem(title: tr("Annuler"), action: { [unowned self] in pop() }),
+                    MenuItem(title: tr("Retirer les {0} titres", idx.entries.count), action: { [unowned self] in
+                        offline.removeAll(); popToRoot(); show(tr("Plus aucun titre sur l'iPhone"))
                     }),
                 ] })
             }))
@@ -79,17 +80,17 @@ extension AppModel {
 
     /// Titres en échec, avec la raison donnée par le service (début en sous-titre, texte complet à l'appui).
     func offlineFailuresScreen() -> Screen {
-        Screen("Échecs") { [unowned self] in
+        Screen(tr("Échecs")) { [unowned self] in
             let list = offline.failures
-            guard !list.isEmpty else { return [MenuItem(title: "Plus aucun échec")] }
-            return [MenuItem(title: "Tout réessayer", detail: "\(list.count)", action: { [unowned self] in
+            guard !list.isEmpty else { return [MenuItem(title: tr("Plus aucun échec"))] }
+            return [MenuItem(title: tr("Tout réessayer"), detail: "\(list.count)", action: { [unowned self] in
                 offline.resume(retryFailed: true); pop()
             })] + list.map { f in
                 MenuItem(title: f.track.displayTitle, subtitle: f.reason, chevron: true, action: { [unowned self] in
                     // Raison complète (la ligne n'en montre que le début).
-                    push(guideScreen("Échec", [GuidePage(symbol: "exclamationmark.triangle", title: f.track.displayTitle,
+                    push(guideScreen(tr("Échec"), [GuidePage(symbol: "exclamationmark.triangle", title: f.track.displayTitle,
                                                          lines: [f.track.artist, f.reason].filter { !$0.isEmpty })],
-                                     finishLabel: "Retour") { [unowned self] in pop() })
+                                     finishLabel: tr("Retour")) { [unowned self] in pop() })
                 })
             }
         }
@@ -110,8 +111,8 @@ extension AppModel {
 
     func offlineTracksScreen(_ title: String, _ tracks: [Track], group: OfflineIndex.Group? = nil) -> Screen {
         Screen(title) { [unowned self] in
-            [MenuItem(title: "▶ Tout lire", detail: "\(tracks.count)", action: { [unowned self] in playAndShow(tracks, at: 0) }),
-             MenuItem(title: "⤮ Aléatoire", action: { [unowned self] in playAndShow(tracks.shuffled(), at: 0) })]
+            [MenuItem(title: tr("▶ Tout lire"), detail: "\(tracks.count)", action: { [unowned self] in playAndShow(tracks, at: 0) }),
+             MenuItem(title: tr("⤮ Aléatoire"), action: { [unowned self] in playAndShow(tracks.shuffled(), at: 0) })]
             + tracks.enumerated().map { i, t in
                 MenuItem(title: t.displayTitle, subtitle: t.artist, detail: formatDuration(Double(t.duration)),
                          action: { [unowned self] in playAndShow(tracks, at: i) },
@@ -122,11 +123,11 @@ extension AppModel {
 
     func offlineGroupActions(_ g: OfflineIndex.Group) -> Screen {
         Screen(g.title) { [unowned self] in [
-            MenuItem(title: "▶ Lire", action: { [unowned self] in pop(); playAndShow(offline.index.tracks(of: g), at: 0) }),
-            MenuItem(title: "✕ Retirer de l'iPhone", action: { [unowned self] in
-                offline.remove(group: g.id); pop(); show("« \(g.title) » retiré de l'iPhone")
+            MenuItem(title: tr("▶ Lire"), action: { [unowned self] in pop(); playAndShow(offline.index.tracks(of: g), at: 0) }),
+            MenuItem(title: tr("✕ Retirer de l'iPhone"), action: { [unowned self] in
+                offline.remove(group: g.id); pop(); show(tr("« {0} » retiré de l'iPhone", g.title))
             }),
-            MenuItem(title: "Annuler", action: { [unowned self] in pop() }),
+            MenuItem(title: tr("Annuler"), action: { [unowned self] in pop() }),
         ] }
     }
 
@@ -136,10 +137,10 @@ extension AppModel {
     func offlineTrackAction(_ t: Track) -> MenuItem? {
         guard connection(t.id.source)?.kind != .spotify else { return nil }
         if offline.isWanted(t) {
-            return MenuItem(title: "✕ Retirer de l'iPhone", subtitle: offline.isKept(t) ? nil : "téléchargement en attente",
-                            action: { [unowned self] in offline.remove(track: t); pop(); show("Titre retiré de l'iPhone") })
+            return MenuItem(title: tr("✕ Retirer de l'iPhone"), subtitle: offline.isKept(t) ? nil : tr("téléchargement en attente"),
+                            action: { [unowned self] in offline.remove(track: t); pop(); show(tr("Titre retiré de l'iPhone")) })
         }
-        return MenuItem(title: "↓ Garder sur l'iPhone", subtitle: "écoute sans réseau",
+        return MenuItem(title: tr("↓ Garder sur l'iPhone"), subtitle: tr("écoute sans réseau"),
                         action: { [unowned self] in keepOnPhone([t]); pop() })
     }
 
@@ -148,11 +149,11 @@ extension AppModel {
                             cover: CoverRef?, tracks: @escaping @MainActor () async throws -> [Track]) -> MenuItem? {
         guard c.kind != .spotify else { return nil }
         if offline.group(id, kind: kind, title: title) != nil {
-            return MenuItem(title: "✕ Retirer de l'iPhone", action: { [unowned self] in
-                offline.remove(group: id); pop(); show("« \(title) » retiré de l'iPhone")
+            return MenuItem(title: tr("✕ Retirer de l'iPhone"), action: { [unowned self] in
+                offline.remove(group: id); pop(); show(tr("« {0} » retiré de l'iPhone", title))
             })
         }
-        return MenuItem(title: "↓ Garder sur l'iPhone", subtitle: "écoute sans réseau", action: { [unowned self] in
+        return MenuItem(title: tr("↓ Garder sur l'iPhone"), subtitle: tr("écoute sans réseau"), action: { [unowned self] in
             pop()
             Task { [unowned self] in
                 do {
@@ -168,7 +169,7 @@ extension AppModel {
         offline.keep(tracks, group: group)
         covers.prefetch(([group?.cover] + tracks.map(\.cover)).compactMap { $0 })   // pochettes en cache pour le hors-ligne
         let n = tracks.count
-        var msg = n == 1 ? "Titre gardé sur l'iPhone" : "\(n) titres gardés sur l'iPhone"
+        var msg = n == 1 ? tr("Titre gardé sur l'iPhone") : tr("{0} titres gardés sur l'iPhone", n)
         if let why = offline.pausedReason ?? offline.blocker() { msg += " (\(why))" }
         show(msg)
     }
