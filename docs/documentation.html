@@ -12,6 +12,9 @@
   <nav><a href="./">Accueil</a><a href="documentation.html">Mode d'emploi</a><a href="feuille-de-route.html">Feuille de route</a><a href="assistance.html">Assistance</a><a href="confidentialite.html">Confidentialité</a><a href="https://github.com/sadjo/classicpod">GitHub</a></nav>
 </header>
 <main class="doc">
+  <p>ClassicPod existe pour <b>iPhone</b> (iOS 17 ou plus récent, App Store) et pour <b>Android</b> (8.0 ou plus récent,
+    bientôt sur Google Play). Les deux versions ont la même molette, les mêmes écrans et les mêmes connexions ; les
+    différences propres à Android sont signalées ci-dessous.</p>
   <h2>Prise en main</h2>
   <ul>
     <li><b>Tourner la molette</b> : défiler (un cran vibré par ligne). <b>Bouton central</b> : choisir ; <b>maintenu</b> : actions (favoris, note, suppression).</li>
@@ -23,13 +26,14 @@
 
   <h2>Ajouter une connexion</h2>
   <p>Réglages → Connexions → « + Ajouter une connexion ». L'adresse et les identifiants sont testés avant l'enregistrement ;
-    les secrets sont gardés dans le trousseau de l'iPhone, jamais ailleurs.</p>
+    les secrets sont gardés sur le téléphone (trousseau de l'iPhone ; sur Android, chiffrés par le coffre de clés),
+    jamais ailleurs.</p>
 
   <h3>Synology Audio Station</h3>
   <ul>
     <li>Adresse de DSM (ex. <code>https://audio.exemple.fr</code>, ou <code>http://</code> sur le réseau local).</li>
     <li>Compte DSM ayant accès à Audio Station. Avec la double authentification : code à 6 chiffres, puis
-      « Se souvenir de cet iPhone » (jeton d'appareil DSM). Le mot de passe n'est pas conservé.</li>
+      « Se souvenir de ce téléphone » (jeton d'appareil DSM). Le mot de passe n'est pas conservé.</li>
   </ul>
 
   <h3>Subsonic / OpenSubsonic (Navidrome, Airsonic, Gonic, Ampache…)</h3>
@@ -67,12 +71,22 @@
       carrousel, mode immersif (avec la batterie), sensibilité de la molette, vibrations, ordre des playlists</td></tr>
   </table>
 
+  <h2>Sur Android</h2>
+  <ul>
+    <li>Le <b>bouton Retour</b> du téléphone fait comme MENU ; sur le menu principal, il referme l'app.</li>
+    <li>Sur une ligne, un <b>appui long au doigt</b> ouvre aussi ses actions (comme le bouton central maintenu).</li>
+    <li>La lecture continue en arrière-plan : <b>notification</b> avec titre, pochette, précédent, lecture / pause et suivant,
+      aussi sur l'écran verrouillé, dans les montres et avec les boutons du casque ou de la voiture (Bluetooth).</li>
+    <li>La molette « Volume » d'« En cours » règle le volume musique du téléphone, comme ses boutons.</li>
+    <li>« Sur le téléphone » remplace « Sur l'iPhone » : mêmes titres gardés pour l'écoute hors ligne.</li>
+  </ul>
+
   <h2>Problèmes de connexion</h2>
   <ul>
     <li>Accueil : ✓ en ligne, ⏳ lent, ⚠ injoignable, 🔒 identifiants à refaire. « Réessayer », « Diagnostic », « Modifier l'adresse ».</li>
     <li>Une liste déjà vue reste affichée quand le service ne répond pas, avec un avertissement en tête.</li>
     <li>Diagnostic : temps de réponse, identifiants, essai de lecture d'un titre, 20 dernières erreurs.</li>
-    <li>Serveur sur le réseau local : autorisez ClassicPod dans Réglages iOS → Confidentialité et sécurité → Réseau local.</li>
+    <li>Serveur sur le réseau local (iPhone) : autorisez ClassicPod dans Réglages iOS → Confidentialité et sécurité → Réseau local.</li>
   </ul>
 
   <h2>Aide et assistance</h2>

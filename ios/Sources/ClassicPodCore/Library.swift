@@ -106,11 +106,14 @@ public struct Track: Codable, Hashable, Identifiable, Sendable {
     public var duration: Int
     public var rating: Int?
     public var cover: CoverRef?
+    /// Contenu explicite (Spotify) : badge « E » obligatoire dans certains pays.
+    public var explicit: Bool?
 
     public init(id: ItemID, title: String, artist: String = "", album: String = "", albumArtist: String = "",
-                track: Int = 0, disc: Int = 0, duration: Int = 0, rating: Int? = nil, cover: CoverRef? = nil) {
+                track: Int = 0, disc: Int = 0, duration: Int = 0, rating: Int? = nil, cover: CoverRef? = nil, explicit: Bool? = nil) {
         self.id = id; self.title = title; self.artist = artist; self.album = album; self.albumArtist = albumArtist
         self.track = track; self.disc = disc; self.duration = duration; self.rating = rating; self.cover = cover
+        self.explicit = explicit
     }
     public var displayTitle: String { title.isEmpty ? "Sans titre" : title }
 }

@@ -116,8 +116,10 @@ extension AppModel {
         let api = SpotifyAPI(auth: SpotifyAuth(clientID: clientID, refreshToken: refresh))
         let me = try await api.request("me").d
         let name = (me["display_name"] as? String) ?? (me["id"] as? String) ?? "Spotify"
+        // Lecture pilotée (App Remote) : Spotify Premium exigé ; avec un compte gratuit, Spotify impose la lecture
+        // aléatoire et interdit la plupart des commandes.
         if (me["product"] as? String).map({ $0 != "premium" }) ?? false {
-            show("Compte Spotify gratuit : la commande de la lecture demande Premium")
+            throw SourceError.message("ClassicPod demande un compte Spotify Premium. Spotify Premium permet de lire n'importe quel titre, sans publicité : essai gratuit sur spotify.com/premium.")
         }
         if let c = connection(connectionID) {
             Keychain.set(c.secretKey("token"), refresh)

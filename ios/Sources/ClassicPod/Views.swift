@@ -213,6 +213,10 @@ struct TitleBar: View {
             if !theme.classic { Text(back ? "‹" : " ").frame(width: 16, alignment: .leading).foregroundStyle(theme.muted) }
             Text(title).lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: theme.classic ? .leading : .center)
+            // Écrans d'une connexion Spotify : logo officiel (attribution exigée par Spotify).
+            if model.isSpotify(model.top.sourceID) {
+                SpotifyLogo(dark: !theme.barBackground.isLight, height: 20)
+            }
             // Mode immersif (barre d'état masquée) : niveau de la batterie à côté de l'état de lecture.
             if model.settings.immersive { BatteryIndicator(battery: model.battery, theme: theme) }
             // Titre en cours de chargement : petit indicateur discret (l'écran « En cours » ne bouge plus).
@@ -396,6 +400,11 @@ struct MenuRow: View {
                         HStack(spacing: 4 * theme.scale) {
                             ForEach(marks, id: \.self) { m in
                                 switch m {
+                                case .explicit:
+                                    Text("E").font(.system(size: 10 * theme.scale, weight: .bold)).foregroundStyle(selected ? rowFill : theme.listTop)
+                                        .frame(width: 15 * theme.scale, height: 15 * theme.scale)
+                                        .background(muted, in: RoundedRectangle(cornerRadius: 2.5 * theme.scale))
+                                        .accessibilityLabel("Explicite")
                                 case .favorite: Image(systemName: "star.fill").font(.system(size: 11 * theme.scale)).foregroundStyle(selected ? ink : Color(hex: "F5B82E"))
                                 case .phone: Image(systemName: "iphone").font(.system(size: 12 * theme.scale)).foregroundStyle(muted)
                                 case .pending: Image(systemName: "arrow.down.circle").font(.system(size: 11 * theme.scale)).foregroundStyle(muted)
@@ -473,7 +482,7 @@ extension NowPlayingView {
     /// pastilles, espacements) ne tiendrait plus en dessous ; limitée aussi par la largeur (pochette + vinyle).
     static func coverSide(in size: CGSize, scale: CGFloat) -> CGFloat {
         let h = size.height
-        let texts = 57 * 1.2 * scale + 12                      // titre, artiste, album, étiquette de source et « n sur m »
+        let texts = 57 * 1.2 * scale + 30                      // titre, artiste, album, source (Spotify : 2 lignes), « n sur m »
         let rest = 24 + h * 0.025 * 5 + texts + 40 + controlHeight * 2 + 6
         return max(60, min(h * 0.42, h - rest, (size.width - 32) / 1.52))
     }
@@ -503,7 +512,10 @@ struct Vinyl: View {
     let coverURL: URL?
     let playing: Bool
     let theme: Theme
+    /// Pochette dont l'étiquette reprend les couleurs (Spotify : la pochette elle-même n'y est jamais posée).
+    var paletteURL: URL? = nil
     @State private var clock = VinylClock()
+    @State private var palette: [Color]?
 
     var body: some View {
         GeometryReader { g in
@@ -521,6 +533,12 @@ struct Vinyl: View {
             .shadow(color: .black.opacity(0.4), radius: 5, y: 3)
         }
         .aspectRatio(1, contentMode: .fit)
+        .task(id: paletteURL) {
+            guard let u = paletteURL else { palette = nil; return }
+            var img = RemoteImageCache.shared.object(forKey: u as NSURL)
+            if img == nil, let data = await CoverStore.imageData(u) { img = UIImage(data: data) }
+            withAnimation(.easeInOut(duration: 0.4)) { palette = img.flatMap(ArtworkPalette.colors) }
+        }
     }
 
     private func disc(_ d: CGFloat) -> some View {
@@ -531,14 +549,44 @@ struct Vinyl: View {
                 Circle().stroke(Color.white.opacity(i % 3 == 0 ? 0.07 : 0.035), lineWidth: 0.6)
                     .frame(width: d * (0.96 - CGFloat(i) * 0.042), height: d * (0.96 - CGFloat(i) * 0.042))
             }
-            // Étiquette : la pochette en rond.
-            RemoteImage(url: coverURL) { img in img.resizable().scaledToFill() } placeholder: { theme.accent }
+            // Étiquette : la pochette en rond ; sans pochette (Spotify), étiquette ClassicPod avec un nom et un repère,
+            // pour que la rotation se voie.
+            RemoteImage(url: coverURL) { img in img.resizable().scaledToFill() } placeholder: {
+                ZStack {
+                    if let palette { LinearGradient(colors: palette, startPoint: .top, endPoint: .bottom) } else { theme.accent }
+                    Circle().stroke(Color.white.opacity(0.35), lineWidth: max(1, d * 0.004)).padding(d * 0.035)
+                    Text("ClassicPod").font(.system(size: max(7, d * 0.032), weight: .heavy)).foregroundStyle(.white.opacity(0.9))
+                        .offset(y: -d * 0.085)
+                    Capsule().fill(Color.white.opacity(0.8)).frame(width: d * 0.012, height: d * 0.05).offset(y: d * 0.1)
+                }
+            }
                 .frame(width: d * 0.36, height: d * 0.36)
                 .clipShape(Circle())
                 .overlay(Circle().stroke(Color.black.opacity(0.5), lineWidth: 1))
             // Trou central.
             Circle().fill(Color.black).frame(width: d * 0.035, height: d * 0.035)
         }
+    }
+}
+
+/// Couleurs dominantes d'une pochette (haut et bas), un peu ravivées : fond de l'étiquette du disque pour Spotify
+/// (règles de Spotify : « extraire la couleur de la pochette pour le fond »).
+enum ArtworkPalette {
+    static func colors(_ img: UIImage) -> [Color]? {
+        guard let cg = img.cgImage else { return nil }
+        var px = [UInt8](repeating: 0, count: 2 * 2 * 4)
+        guard let ctx = CGContext(data: &px, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 8,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 2, height: 2))
+        // Rangée du haut (indices 0-1) et du bas (2-3) de l'image réduite à 2×2.
+        func mean(_ a: Int, _ b: Int) -> Color {
+            let c = (0..<3).map { k in (CGFloat(px[a * 4 + k]) + CGFloat(px[b * 4 + k])) / 510 }
+            var h: CGFloat = 0, s: CGFloat = 0, v: CGFloat = 0, al: CGFloat = 0
+            UIColor(red: c[0], green: c[1], blue: c[2], alpha: 1).getHue(&h, saturation: &s, brightness: &v, alpha: &al)
+            return Color(hue: Double(h), saturation: Double(min(1, s * 1.25)), brightness: Double(min(0.85, max(0.3, v * 1.1))))
+        }
+        return [mean(0, 1), mean(2, 3)]   // mémoire du contexte : première rangée = haut de l'image
     }
 }
 
@@ -616,18 +664,24 @@ struct NowPlayingView: View {
     }
 
     /// Pochette décalée à gauche, vinyle qui sort à droite (étiquette = pochette) et tourne pendant la lecture.
+    /// Spotify (règles de la marque) : pochette jamais posée sur le disque qui tourne, coins de 4 pt, aucun message
+    /// par-dessus (en cas d'erreur, la pochette n'est pas affichée).
     @ViewBuilder private func coverBlock(_ p: Player, side: CGFloat, maxWidth: CGFloat) -> some View {
+            let spotify = model.isSpotify(p.current?.id.source)
+            let art = spotify && p.errorMessage != nil ? nil : p.coverURL
             ZStack {
-                Vinyl(coverURL: p.coverURL, playing: p.audible, theme: theme)   // tourne quand le son sort
+                // Tourne quand le son sort (Spotify : quand l'app Spotify joue, le son ne passe pas par ClassicPod).
+                Vinyl(coverURL: spotify ? nil : p.coverURL, playing: p.audible || (p.remote != nil && p.isPlaying), theme: theme,
+                      paletteURL: spotify ? p.coverURL : nil)
                     .frame(width: side * 0.94, height: side * 0.94)
                     .offset(x: side * 0.3)
-                RemoteImage(url: p.coverURL) { img in img.resizable().scaledToFill() } placeholder: {
+                RemoteImage(url: art) { img in img.resizable().scaledToFill() } placeholder: {
                     ZStack { theme.chip; Image(systemName: "music.note").font(.system(size: 40)).foregroundStyle(theme.muted) }
                 }
                 .frame(width: side, height: side)
                 // Fond opaque : le disque ne se voit pas à travers la pochette pendant son chargement.
                 .background(theme.screenBackground)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(RoundedRectangle(cornerRadius: spotify ? SpotifyBrand.artworkCorner : 8))
                 .shadow(color: .black.opacity(0.35), radius: 6, x: 3, y: 3)
                 .offset(x: -side * 0.22)
             }
@@ -664,12 +718,41 @@ struct NowPlayingView: View {
                 })
     }
 
+    /// Source du titre : étiquette colorée, ou pour Spotify son logo officiel, qui mène au titre dans Spotify
+    /// (« Écouter sur Spotify », ou « Obtenir Spotify gratuitement » si l'app n'est pas installée).
+    @ViewBuilder private func sourceBadge(_ conn: Connection, _ song: Track) -> some View {
+        if conn.kind == .spotify {
+            let installed = SpotifyBrand.installed
+            Button {
+                Haptics.click()
+                if installed, let u = SpotifyBrand.url("track", song.id.raw) { UIApplication.shared.open(u) }
+                else { UIApplication.shared.open(SpotifyBrand.appStore) }
+            } label: {
+                HStack(spacing: 8) {
+                    SpotifyLogo(dark: !theme.screenBackground.isLight, height: 20 * min(theme.scale, 1.15))
+                    Text(installed ? "Écouter sur Spotify ›" : "Obtenir Spotify gratuitement ›")
+                        .font(.system(size: 12 * theme.scale, weight: .semibold)).foregroundStyle(theme.muted).lineLimit(1)
+                }
+            }
+            .buttonStyle(.plain)
+        } else {
+            SourceTag(name: conn.name, kind: conn.kind, scale: theme.scale)
+        }
+    }
+
     /// Titre, artiste, album · source, position dans la file.
     @ViewBuilder private func info(_ song: Track, _ p: Player, leading: Bool = false, title: Bool = true,
                                    sourceOnOwnLine: Bool = false, titleLines: Int = 1) -> some View {
             let conn = model.connection(song.id.source)
             let device = p.remote != nil ? p.remoteDevice.map { "sur " + $0 } : nil
-            let position = Text("\(p.index + 1) sur \(p.queue.count)").font(.system(size: 12 * theme.scale)).foregroundStyle(theme.muted)
+            // Étape en cours (ouverture de Spotify…) : à la place de la position, en gris, sans alerte.
+            let position = Group {
+                if let n = p.notice, p.errorMessage == nil {
+                    HStack(spacing: 6) { ProgressView().controlSize(.mini).tint(theme.muted); Text(n) }
+                } else {
+                    Text("\(p.index + 1) sur \(p.queue.count)")
+                }
+            }.font(.system(size: 12 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1)
             VStack(alignment: leading ? .leading : .center, spacing: 2) {
                 if title {
                     Text(song.displayTitle).font(.system(size: 18 * theme.scale, weight: .bold)).lineLimit(titleLines)
@@ -687,18 +770,27 @@ struct NowPlayingView: View {
                 if sourceOnOwnLine {
                     if !song.album.isEmpty { Spacer(minLength: 0) }
                     HStack(spacing: 6) {
-                        if let conn { SourceTag(name: conn.name, kind: conn.kind, scale: theme.scale) }
+                        if let conn { sourceBadge(conn, song) }
                         if let device { Text(device).font(.system(size: 12 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
                     position
                 } else {
-                    HStack(spacing: 6) {
-                        if let conn { SourceTag(name: conn.name, kind: conn.kind, scale: theme.scale) }
-                        if let device { Text(device).font(.system(size: 12 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1) }
-                        position
+                    if conn?.kind == .spotify, let conn {
+                        // Spotify : logo et lien sur leur ligne (jamais tronqués), appareil et position en dessous.
+                        sourceBadge(conn, song).padding(.top, 3)
+                        HStack(spacing: 6) {
+                            if let device { Text(device).font(.system(size: 12 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1) }
+                            position
+                        }
+                    } else {
+                        HStack(spacing: 6) {
+                            if let conn { sourceBadge(conn, song) }
+                            if let device { Text(device).font(.system(size: 12 * theme.scale)).foregroundStyle(theme.muted).lineLimit(1) }
+                            position
+                        }
+                        .padding(.top, 3)
                     }
-                    .padding(.top, 3)
                 }
             }
             .foregroundStyle(theme.ink)

@@ -19,6 +19,9 @@ struct MenuIconView: View {
     var body: some View {
         if icon == .carousel {
             CarouselIcon(ink: ink, fill: fill)
+        } else if icon == .source(.spotify) {
+            // Icône officielle de Spotify (jamais redessinée : règles de la marque).
+            SpotifyLogo(dark: ink.isLight, iconOnly: true)   // encre claire = fond sombre : logo blanc
         } else {
             Canvas { ctx, size in
                 let k = min(size.width, size.height) / 24

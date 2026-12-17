@@ -35,6 +35,8 @@ final class Player {
     /// File dans l'ordre d'origine (pour revenir de l'aléatoire).
     private var original: [Track] = []
     var errorMessage: String?
+    /// Étape en cours, sans erreur (ex. « Ouverture de Spotify… ») : affichée sobrement, sans « réessayer ».
+    var notice: String?
     /// Délai avant le passage automatique au titre suivant (affiché sous le message).
     var skipDelay = 3
 
@@ -58,11 +60,15 @@ final class Player {
     var spotifyWoken = false
     /// Appareil sur lequel l'app Spotify joue (affiché sur « En cours »).
     var remoteDevice: String?
+    /// Restrictions de Spotify (commandes interdites : ignorées et signalées, jamais simulées).
+    var remoteAllowed = SpotifyRemote.State(uri: "", positionMs: 0, durationMs: 0, paused: true)
     /// Dernier état reçu de l'app Spotify (fin de la fenêtre : pause sur le dernier titre ou suggestions de Spotify).
     var remoteLast: (uri: String, playing: Bool)?
 
     /// Nom de la connexion d'un titre (messages d'erreur).
     var sourceName: (Track) -> String = { _ in "" }
+    /// Message bref à l'écran (toast de l'app).
+    var errorNote: ((String) -> Void)?
 
     /// Le flux démarre ou se remplit (son pas encore audible).
     internal(set) var buffering = false
@@ -202,7 +208,7 @@ final class Player {
         player.pause(); player.replaceCurrentItem(with: nil)
         invalidateDeezer()
         queue = []; original = []; index = 0
-        isPlaying = false; time = 0; duration = 0; coverURL = nil; errorMessage = nil
+        isPlaying = false; time = 0; duration = 0; coverURL = nil; errorMessage = nil; notice = nil
         try? FileManager.default.removeItem(at: Self.file)
         updateNowPlaying()
     }
@@ -307,7 +313,7 @@ final class Player {
         if remote != nil { stopRemote(pause: true) }
         loadTask?.cancel()
         skipTask?.cancel(); pendingSkip = false; startWatch?.cancel()
-        time = position; duration = Double(song.duration); errorMessage = nil
+        time = position; duration = Double(song.duration); errorMessage = nil; notice = nil
         coverURL = nil
         loadTask = Task { [weak self] in
             guard let self else { return }

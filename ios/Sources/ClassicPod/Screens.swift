@@ -73,7 +73,8 @@ extension AppModel {
 
     /// Tous les morceaux des connexions ouvertes, mélangés.
     func shuffleAll() {
-        let open = connections.filter(\.connected)
+        // Spotify exclu : ses titres ne sont jamais mêlés à ceux d'autres services (règles de Spotify).
+        let open = connections.filter { $0.connected && $0.kind != .spotify }
         guard !open.isEmpty else { show("Aucune connexion ouverte"); return }
         show("Lecture aléatoire…")
         Task {
@@ -110,8 +111,11 @@ extension AppModel {
             items += [
                 MenuItem(title: "Playlists", chevron: true, action: { [unowned self] in push(playlistsScreen(c)) },
                          prefetch: { [unowned self] in _ = try await dPlaylists(c) }),
-                MenuItem(title: "Rechercher", chevron: true, action: { [unowned self] in sheet = .search(c.id) }),
             ]
+            // Spotify : pas de recherche pour l'instant (quota de requêtes du niveau Personal vite épuisé).
+            if c.kind != .spotify {
+                items.append(MenuItem(title: "Rechercher", chevron: true, action: { [unowned self] in sheet = .search(c.id) }))
+            }
             items += extraSourceItems(c)
             return items
         }
@@ -137,13 +141,19 @@ extension AppModel {
 
     /// Artiste : Albums, Morceaux (Deezer : titres les plus écoutés).
     func artistScreen(_ c: Connection, _ a: ArtistItem) -> Screen {
-        let s = Screen(a.displayName) { [unowned self] in [
-            MenuItem(title: "Albums", chevron: true, action: { [unowned self] in push(albumsScreen(c, title: a.displayName, artist: a)) },
-                     prefetch: { [unowned self] in _ = try await dAlbums(c, artist: a) }),
-            MenuItem(title: "Morceaux", subtitle: c.kind == .deezer ? "les plus écoutés" : nil, chevron: true,
-                     action: { [unowned self] in push(artistTracksScreen(c, a)) },
-                     prefetch: { [unowned self] in _ = try await dTracks(c, artist: a) }),
-        ] }
+        let s = Screen(a.displayName) { [unowned self] in
+            var items = [
+                MenuItem(title: "Albums", chevron: true, action: { [unowned self] in push(albumsScreen(c, title: a.displayName, artist: a)) },
+                         prefetch: { [unowned self] in _ = try await dAlbums(c, artist: a) }),
+            ]
+            // Spotify : les titres d'un artiste passent par la recherche, retirée pour l'instant (quota).
+            if c.kind != .spotify {
+                items.append(MenuItem(title: "Morceaux", subtitle: c.kind == .deezer ? "les plus écoutés" : nil, chevron: true,
+                                      action: { [unowned self] in push(artistTracksScreen(c, a)) },
+                                      prefetch: { [unowned self] in _ = try await dTracks(c, artist: a) }))
+            }
+            return items
+        }
         s.sourceID = c.id
         return s
     }
@@ -162,6 +172,7 @@ extension AppModel {
     func carouselEntry(_ title: String, _ items: [MenuItem]) -> MenuItem {
         MenuItem(title: "Carrousel", chevron: true, icon: .carousel, action: { [unowned self] in
                      let s = Screen(title, kind: .carousel)
+                     s.sourceID = top.sourceID      // même connexion que la liste (règles de Spotify, logo)
                      s.items = items
                      push(s)
                  })
@@ -434,6 +445,12 @@ extension AppModel {
 
     /// Appui long sur un artiste : actions propres à l'édition (aucune dans l'édition App Store).
     func artistLongAction(_ c: Connection, _ a: ArtistItem) -> (@MainActor () -> Void)? {
+        // Spotify : lien vers l'artiste dans Spotify (règles de la marque).
+        if c.kind == .spotify, let link = spotifyLinkItem("artist", a.id.raw) {
+            return { [unowned self] in
+                push(Screen(a.displayName) { [unowned self] in [link, MenuItem(title: "Annuler", action: { [unowned self] in pop() })] })
+            }
+        }
         return nil
     }
 

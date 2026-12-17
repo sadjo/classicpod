@@ -13,8 +13,11 @@ public actor SpotifyAuth {
     /// (le retour de Spotify revient dans la bonne). À déclarer dans les Redirect URI de l'app Spotify.
     public static let appScheme = "classicpod"
     public static let redirectURI = appScheme + "://spotify"
+    /// Accès « Business » accordé par Spotify (app ouverte à tous les comptes) : Spotify proposé dans l'édition
+    /// App Store. Tant que c'est faux, seuls le propriétaire et 5 comptes déclarés peuvent se connecter.
+    public static let businessAccess = false
     public static let scopes = ["user-library-read", "user-follow-read", "playlist-read-private", "playlist-read-collaborative",
-                                "user-read-playback-state", "user-modify-playback-state", "user-read-currently-playing",
+                                "user-read-playback-state", "user-modify-playback-state",
                                 "user-read-private", "app-remote-control"]
     /// Client ID de l'app Spotify de l'éditeur (clé « ClassicPodSpotifyClientID » de l'Info.plist, renseignée à la
     /// compilation) : pas de saisie par l'utilisateur. Ce n'est pas un secret (PKCE, aucun Client Secret dans l'app).
@@ -92,7 +95,8 @@ public final class SpotifyAPI: @unchecked Sendable {
 
     /// Requête ; renvoie le JSON (vide pour 204). `allow404` : renvoie nil au lieu d'une erreur.
     @discardableResult
-    public func request(_ path: String, _ query: [String: String] = [:], method: String = "GET", body: [String: Any]? = nil) async throws -> JSON {
+    public func request(_ path: String, _ query: [String: String] = [:], method: String = "GET", body: [String: Any]? = nil,
+                        retried: Bool = false) async throws -> JSON {
         var c = URLComponents(string: path.hasPrefix("https://") ? path : "https://api.spotify.com/v1/" + path)!
         if !query.isEmpty { c.queryItems = (c.queryItems ?? []) + query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
         var req = URLRequest(url: c.url!); req.httpMethod = method; req.timeoutInterval = 12
@@ -111,7 +115,17 @@ public final class SpotifyAPI: @unchecked Sendable {
             throw SourceError.message("Spotify : la commande de l'app nécessite un compte Premium.")
         }
         if code == 401 { throw SourceError.needsLogin }
-        if code == 429 { throw SourceError.message("Spotify : trop de requêtes, réessayez dans un instant.") }
+        if code == 429 {
+            // Quota de Spotify : une seule nouvelle tentative après le délai demandé (Retry-After, 5 s au plus).
+            let wait = Double((resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 2
+            if !retried, wait <= 5 {
+                try await Task.sleep(for: .seconds(max(1, wait)))
+                return try await request(path, query, method: method, body: body, retried: true)
+            }
+            let delay = wait >= 5400 ? "\(Int((wait / 3600).rounded())) h" : wait >= 120 ? "\(Int((wait / 60).rounded())) min" : "\(Int(wait)) s"
+            throw SourceError.message(wait > 5 ? "Spotify limite les requêtes de ClassicPod : réessayez dans \(delay)."
+                                               : "Spotify : trop de requêtes, réessayez dans un instant.")
+        }
         if !(200..<300).contains(code) {
             let msg = str((j["error"] as? [String: Any])?["message"])
             if code >= 500 { throw SourceError.server(code) }
@@ -126,7 +140,13 @@ public final class SpotifyAPI: @unchecked Sendable {
         var next: String? = path
         var q = query
         while let n = next, all.count < max {
-            let r = try await request(n, q).d
+            let r: [String: Any]
+            do { r = try await request(n, q).d }
+            catch SourceError.message(let m) where m.contains("Invalid limit") && n == path && q["limit"] != "10" {
+                // Plafond abaissé par Spotify (apps au niveau Personal, 2026) : même demande par pages de 10.
+                SpotifyLog.write("\(path) : limite \(q["limit"] ?? "?") refusée, nouvel essai par 10")
+                q["limit"] = "10"; continue
+            }
             let page = key.flatMap { r[$0] as? [String: Any] } ?? r
             all += page["items"] as? [[String: Any]] ?? []
             next = page["next"] as? String
@@ -181,7 +201,8 @@ public final class SpotifySource: MusicSource, @unchecked Sendable {
         return Track(id: ItemID(source: id, raw: str(t["id"])), title: str(t["name"]), artist: artists.joined(separator: ", "),
                      album: str(a["name"]), albumArtist: artists.first ?? "",
                      track: int(t["track_number"]) ?? 0, disc: int(t["disc_number"]) ?? 0, duration: (int(t["duration_ms"]) ?? 0) / 1000,
-                     cover: CoverRef(source: id, kind: .album, id: str(a["id"]), label: str(a["name"]), url: Self.image(a["images"])))
+                     cover: CoverRef(source: id, kind: .album, id: str(a["id"]), label: str(a["name"]), url: Self.image(a["images"])),
+                     explicit: (t["explicit"] as? Bool) == true ? true : nil)
     }
     private func sorted<T>(_ l: [T], _ k: (T) -> String) -> [T] { l.sorted { k($0).localizedCaseInsensitiveCompare(k($1)) == .orderedAscending } }
 
@@ -202,7 +223,8 @@ public final class SpotifySource: MusicSource, @unchecked Sendable {
 
     public func albums(artist a: ArtistItem?, genre: GenreItem?) async throws -> [AlbumItem] {
         if let a {
-            return try await api.paged("artists/\(a.id.raw)/albums", ["include_groups": "album,single,compilation", "limit": "50"], max: 300)
+            // 50 albums au plus (quota de requêtes partagé ; pages de 10 si Spotify refuse 50).
+            return try await api.paged("artists/\(a.id.raw)/albums", ["include_groups": "album,single,compilation", "limit": "50"], max: 50)
                 .map(album).sorted { ($0.year ?? 0) > ($1.year ?? 0) }
         }
         return sorted(try await api.paged("me/albums", ["limit": "50"]).compactMap { ($0["album"] as? [String: Any]).map(album) }) { $0.title }
@@ -218,10 +240,21 @@ public final class SpotifySource: MusicSource, @unchecked Sendable {
         return tracks
     }
 
-    /// Artiste : ses titres les plus écoutés ; sans filtre : les titres likés.
+    /// Artiste : ses titres trouvés par la recherche de Spotify (« Top Tracks » supprimé en février 2026), 30 au plus ;
+    /// sans filtre : les titres likés.
     public func tracks(artist a: ArtistItem?, genre: GenreItem?) async throws -> [Track] {
         if let a {
-            return (try await api.request("artists/\(a.id.raw)/top-tracks").d["tracks"] as? [[String: Any]] ?? []).map { track($0) }
+            var found: [Track] = []
+            for offset in stride(from: 0, to: 30, by: 10) {
+                let r = (try await api.request("search", ["q": "artist:\"\(a.name)\"", "type": "track", "limit": "10",
+                                                          "offset": "\(offset)"]).d["tracks"] as? [String: Any]) ?? [:]
+                let items = (r["items"] as? [[String: Any]] ?? [])
+                    // Titres de cet artiste seulement (la recherche par nom ramène parfois des homonymes).
+                    .filter { t in (t["artists"] as? [[String: Any]] ?? []).contains { str($0["id"]) == a.id.raw } }
+                found += items.map { track($0) }
+                if (r["next"] as? String) == nil { break }
+            }
+            return found
         }
         return try await api.paged("me/tracks", ["limit": "50"]).compactMap { ($0["track"] as? [String: Any]).map { track($0) } }
     }
@@ -262,7 +295,8 @@ public final class SpotifySource: MusicSource, @unchecked Sendable {
     }
 
     public func search(_ query: String) async throws -> SearchResults {
-        let r = try await api.request("search", ["q": query, "type": "artist,album,track", "limit": "20"]).d
+        // Recherche : 10 résultats au plus par type depuis février 2026.
+        let r = try await api.request("search", ["q": query, "type": "artist,album,track", "limit": "10"]).d
         func items(_ k: String) -> [[String: Any]] { (r[k] as? [String: Any])?["items"] as? [[String: Any]] ?? [] }
         return SearchResults(artists: items("artists").map(artist), albums: items("albums").map(album), tracks: items("tracks").map { track($0) })
     }

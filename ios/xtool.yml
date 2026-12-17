@@ -6,3 +6,8 @@ iconPath: Resources/AppIcon.png
 skipLSP: true
 resources:
   - Resources/PrivacyInfo.xcprivacy
+  # Logos officiels de Spotify (kit de la marque, non modifiés)
+  - Resources/spotify-logo-white.png
+  - Resources/spotify-logo-black.png
+  - Resources/spotify-icone-white.png
+  - Resources/spotify-icone-black.png

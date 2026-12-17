@@ -1,0 +1,67 @@
+# Publication sur Google Play (test interne) à chaque version « v* ».
+#
+# Prérequis (une fois) — compte Google Play Console :
+#   1. Créer l'app « ClassicPod » (paquet me.sadjo.classicpod), activer la signature d'app par Google Play et
+#      envoyer à la main un premier AAB (Play Console exige un envoi manuel avant d'accepter l'API).
+#   2. Clé d'envoi : keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+#   3. Compte de service Google Cloud avec accès « Publier » à l'app (Play Console → Utilisateurs et autorisations).
+#   Secrets du dépôt :
+#     PLAY_UPLOAD_KEYSTORE      upload.jks encodé en base64
+#     PLAY_KEYSTORE_PASSWORD    mot de passe du keystore (et de la clé, sauf PLAY_KEY_PASSWORD)
+#     PLAY_KEY_ALIAS            alias de la clé (upload)
+#     PLAY_KEY_PASSWORD         (facultatif) mot de passe de la clé
+#     PLAY_SERVICE_ACCOUNT_JSON clé JSON du compte de service
+#     SPOTIFY_CLIENT_ID         Client ID de l'app Spotify de l'éditeur (déjà utilisé par l'App Store)
+#   Variable du dépôt : GOOGLEPLAY_ENABLED = true (le travail est ignoré tant qu'elle n'est pas définie).
+#
+# Étapes : tests → AAB signé (version = étiquette, numéro = numéro d'exécution + 100) → envoi sur la piste « internal ».
+# Passage au test fermé puis en production : dans Play Console (ou en changeant « track » ci-dessous).
+name: Google Play
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  publier:
+    if: ${{ vars.GOOGLEPLAY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+
+      - name: Clé d'envoi
+        run: echo "${{ secrets.PLAY_UPLOAD_KEYSTORE }}" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+
+      - name: Tests et AAB signé
+        working-directory: android
+        env:
+          CLASSICPOD_KEYSTORE: ${{ runner.temp }}/upload.jks
+          CLASSICPOD_KEYSTORE_PASSWORD: ${{ secrets.PLAY_KEYSTORE_PASSWORD }}
+          CLASSICPOD_KEY_ALIAS: ${{ secrets.PLAY_KEY_ALIAS }}
+          CLASSICPOD_KEY_PASSWORD: ${{ secrets.PLAY_KEY_PASSWORD }}
+          CLASSICPOD_SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          [[ "$V" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || V=""
+          export CLASSICPOD_VERSION_CODE=$((GITHUB_RUN_NUMBER + 100))
+          [ -n "$V" ] && export CLASSICPOD_VERSION_NAME="$V"
+          ./gradlew :core:test :app:bundleRelease --console=plain
+          ls -la app/build/outputs/bundle/release/
+
+      - name: Envoi sur Google Play (test interne)
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: me.sadjo.classicpod
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
+
+      - name: Ménage
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"

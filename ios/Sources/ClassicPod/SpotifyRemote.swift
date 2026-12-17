@@ -17,6 +17,8 @@ final class SpotifyRemote: NSObject, SPTAppRemoteDelegate, SPTAppRemotePlayerSta
         let positionMs: Int
         let durationMs: Int
         let paused: Bool
+        /// Commandes autorisées par Spotify pour ce compte et ce contenu (PlaybackRestrictions).
+        var canSkipNext = true, canSkipPrevious = true, canSeek = true, canShuffle = true, canRepeat = true
     }
 
     /// État de lecture reçu de l'app Spotify.
@@ -147,7 +149,10 @@ final class SpotifyRemote: NSObject, SPTAppRemoteDelegate, SPTAppRemotePlayerSta
     }
 
     private func received(_ st: SPTAppRemotePlayerState) {
-        onState?(State(uri: st.track.uri, positionMs: st.playbackPosition, durationMs: Int(st.track.duration), paused: st.isPaused))
+        let r = st.playbackRestrictions
+        onState?(State(uri: st.track.uri, positionMs: st.playbackPosition, durationMs: Int(st.track.duration), paused: st.isPaused,
+                       canSkipNext: r.canSkipNext, canSkipPrevious: r.canSkipPrevious, canSeek: r.canSeek,
+                       canShuffle: r.canToggleShuffle, canRepeat: r.canRepeatTrack || r.canRepeatContext))
     }
 
     nonisolated func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {

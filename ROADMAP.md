@@ -5,6 +5,7 @@ fonction en ouvrant un [ticket « Proposer une évolution »](https://github.com
 
 | Fonction | État |
 |---|---|
+| [Android](#android) | 🧪 En test, publication sur Google Play en préparation |
 | [Spotify](#spotify) | 🧪 En test, en attente de l'accord de Spotify |
 | [Apple Music](#apple-music) | 🔍 À l'étude |
 | [Affichage en paysage](#affichage-en-paysage) | 📐 Prévu |
@@ -13,6 +14,17 @@ fonction en ouvrant un [ticket « Proposer une évolution »](https://github.com
 | [Votre musique sur l'iPhone](#votre-musique-sur-liphone) | 📐 Prévu |
 
 ---
+
+## Android
+
+**État : en test, publication sur Google Play en préparation.**
+
+ClassicPod existe aussi pour Android, avec la même molette, les mêmes écrans et les mêmes connexions : Synology Audio
+Station, Subsonic / OpenSubsonic et Jellyfin / Emby. Lecture en arrière-plan avec la notification et les commandes de
+l'écran verrouillé, titres gardés sur le téléphone pour l'écoute sans réseau, favoris, carrousel, réglages
+d'apparence. Il faut Android 8.0 ou plus récent.
+
+Avant la sortie publique, Google impose un test fermé de deux semaines ; l'app sera ensuite proposée sur Google Play.
 
 ## Spotify
 

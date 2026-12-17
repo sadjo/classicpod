@@ -3,6 +3,14 @@
 Les évolutions de l'app publiée sur l'App Store, version par version. Les fonctions à venir sont sur la
 [feuille de route](ROADMAP.md).
 
+## Android 1.1 — en test (sortie sur Google Play à venir)
+
+Première version Android, au niveau de l'app iPhone 1.1 : molette, carrousel (3D, diapositive, fondu, grille),
+« En cours » façon vinyle, connexions Synology Audio Station, Subsonic / OpenSubsonic et Jellyfin / Emby, favoris,
+écoute hors ligne (« Sur le téléphone »), diagnostic, guide et aide, mode paysage et mode immersif.
+Propre à Android : lecture en arrière-plan avec la notification et l'écran verrouillé, bouton Retour = MENU, appui
+long au doigt pour les actions. Android 8.0 ou plus récent.
+
 ## 1.1 — 16 décembre 2026
 
 **Nouveautés**

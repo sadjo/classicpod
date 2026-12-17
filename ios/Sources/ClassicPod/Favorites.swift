@@ -39,12 +39,9 @@ enum FavoriteStore {
 }
 
 extension AppModel {
-    /// « Ouvrir dans l'app Spotify / Deezer » (lien universel, ouvre l'app officielle si installée).
+    /// « Écouter sur Spotify » / « Ouvrir dans l'app Deezer » (lien universel, ouvre l'app officielle si installée).
     func openInAppItem(_ id: ItemID, _ type: String) -> MenuItem? {
-        if connection(id.source)?.kind == .spotify, let url = URL(string: "https://open.spotify.com/\(type)/\(id.raw)") {
-            return MenuItem(title: "↗ Ouvrir dans l'app Spotify", subtitle: "lecture dans l'app officielle",
-                            action: { [unowned self] in pop(); UIApplication.shared.open(url) })
-        }
+        if connection(id.source)?.kind == .spotify { return spotifyLinkItem(type, id.raw) }
         return nil
     }
 
@@ -70,8 +67,10 @@ extension AppModel {
         FavoriteStore.save(favorites)
     }
 
-    /// Ligne « ★ Ajouter aux favoris » / « Retirer des favoris » d'un menu d'actions.
-    func favoriteAction(_ f: Favorite) -> MenuItem {
+    /// Ligne « ★ Ajouter aux favoris » / « Retirer des favoris » d'un menu d'actions. Pas pour Spotify : ses règles
+    /// interdisent d'enregistrer ses contenus dans l'app (et de les mêler à ceux d'autres services).
+    func favoriteAction(_ f: Favorite) -> MenuItem? {
+        guard connection(f.connectionID)?.kind != .spotify else { return nil }
         let on = isFavorite(f.itemKey)
         return MenuItem(title: on ? "☆ Retirer des favoris" : "★ Ajouter aux favoris",
                         subtitle: on ? nil : "raccourci dans le menu Favoris de l'accueil",
@@ -90,8 +89,8 @@ extension AppModel {
                 pop()
                 Task { do { playAndShow(try await dAlbumTracks(c, a), at: 0) } catch { show(error.localizedDescription) } }
             }),
-            favoriteAction(Favorite(connectionID: c.id, target: .album(a))),
-        ] + [offlineGroupAction(c, id: a.id, kind: .album, title: a.displayTitle, subtitle: a.artist, cover: a.cover,
+        ] + [favoriteAction(Favorite(connectionID: c.id, target: .album(a))),
+             offlineGroupAction(c, id: a.id, kind: .album, title: a.displayTitle, subtitle: a.artist, cover: a.cover,
                                 tracks: { [unowned self] in try await dAlbumTracks(c, a) }),
              openInAppItem(a.id, "album")].compactMap { $0 } + extraAlbumActions(a) + [
             MenuItem(title: "Annuler", action: { [unowned self] in pop() }),
@@ -106,8 +105,8 @@ extension AppModel {
                     pop()
                     Task { do { playAndShow(try await dPlaylistTracks(c, p), at: 0) } catch { show(error.localizedDescription) } }
                 }),
-                favoriteAction(Favorite(connectionID: c.id, target: .playlist(p))),
             ]
+            if let fav = favoriteAction(Favorite(connectionID: c.id, target: .playlist(p))) { items.append(fav) }
             if let keep = offlineGroupAction(c, id: p.id, kind: .playlist, title: p.name, subtitle: c.name, cover: p.cover,
                                              tracks: { [unowned self] in try await dPlaylistTracks(c, p) }) { items.append(keep) }
             if let open = openInAppItem(p.id, "playlist") { items.append(open) }
@@ -173,6 +172,11 @@ extension AppModel {
     func favoritesScreen() -> Screen {
         checkFavorites()
         return Screen("Favoris") { [unowned self] in
+            // Anciens favoris Spotify (avant la mise en conformité) : retirés.
+            if favorites.contains(where: { connection($0.connectionID)?.kind == .spotify }) {
+                favorites.removeAll { connection($0.connectionID)?.kind == .spotify }
+                FavoriteStore.save(favorites)
+            }
             if favorites.isEmpty {
                 return [MenuItem(title: "Aucun favori", subtitle: "appui long sur un album ou une playlist : ★ Ajouter aux favoris")]
             }
@@ -196,10 +200,9 @@ extension AppModel {
                                     }
                                 },
                                 longAction: { [unowned self] in
-                                    push(Screen(f.title) { [unowned self] in [
-                                        favoriteAction(f),
-                                        MenuItem(title: "Annuler", action: { [unowned self] in pop() }),
-                                    ] })
+                                    push(Screen(f.title) { [unowned self] in
+                                        [favoriteAction(f), MenuItem(title: "Annuler", action: { [unowned self] in pop() })].compactMap { $0 }
+                                    })
                                 })
             }
         }

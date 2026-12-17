@@ -4,12 +4,13 @@
 </picture>
 
 <p align="center">
-  Un lecteur pour iPhone qui réunit vos bibliothèques musicales dans une seule interface,<br>
+  Un lecteur pour iPhone et Android qui réunit vos bibliothèques musicales dans une seule interface,<br>
   avec la molette et les gestes des baladeurs d'autrefois.
 </p>
 
 <p align="center">
   <a href="https://apps.apple.com/app/id6847197879"><img src="https://toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/fr-fr" height="44" alt="Télécharger dans l'App Store"></a>
+  <br><sub>Android : bientôt sur Google Play (test fermé en cours de préparation)</sub>
 </p>
 
 <p align="center">
@@ -47,7 +48,8 @@ Plusieurs connexions, même du même type, et l'ordre de votre choix dans le men
 - **Albums et artistes en carrousel**, avec les pochettes en grand.
 - **« En cours »** façon vinyle : la molette règle la position, le volume, l'aléatoire ou la répétition.
 - **Favoris** en tête du menu principal.
-- **Sur l'iPhone** : gardez un titre, un album ou une playlist pour l'écouter sans réseau.
+- **Sur le téléphone** : gardez un titre, un album ou une playlist pour l'écouter sans réseau.
+- **Lecture en arrière-plan** : écran verrouillé, notification (Android), casque et Bluetooth.
 - **Votre style** : couleurs, thème clair ou sombre, taille du texte, vibrations, mode plein écran.
 - **Aide intégrée** : un guide de première utilisation et une aide complète dans les réglages.
 
@@ -61,8 +63,8 @@ Le [mode d'emploi](https://sadjo.github.io/classicpod/documentation.html) détai
 
 ## Vos données restent chez vous
 
-ClassicPod parle directement à vos serveurs, depuis l'iPhone. Les mots de passe et jetons sont gardés dans
-le trousseau d'iOS ; rien ne transite par un serveur de l'éditeur.
+ClassicPod parle directement à vos serveurs, depuis le téléphone. Les mots de passe et jetons sont gardés dans
+le trousseau d'iOS, ou chiffrés par le coffre de clés d'Android ; rien ne transite par un serveur de l'éditeur.
 Voir la [politique de confidentialité](https://sadjo.github.io/classicpod/confidentialite.html).
 
 ## Besoin d'aide ?
@@ -73,14 +75,20 @@ Voir la [politique de confidentialité](https://sadjo.github.io/classicpod/confi
 
 ## Bientôt
 
-Spotify, Apple Music, plus de personnalisation, des widgets et l'import de votre propre
+La publication sur **Google Play**, Spotify, Apple Music, plus de personnalisation, des widgets et l'import de votre propre
 musique : voir la **[feuille de route](ROADMAP.md)** et celle du [site](https://sadjo.github.io/classicpod/feuille-de-route.html).
 
 ## Pour les curieux et les développeurs
 
-Compilation, organisation du code et publication : voir le **[wiki](https://github.com/sadjo/classicpod/wiki)**.
+| App | Dossier | Technologies |
+|---|---|---|
+| iPhone | `ios/` | Swift, SwiftUI, AVFoundation |
+| Android | `android/` | Kotlin, Jetpack Compose, Media3 |
+
+Compilation (tout tourne dans Docker), organisation du code et publication : voir le
+**[wiki](https://github.com/sadjo/classicpod/wiki)**, dont la page [Android](https://github.com/sadjo/classicpod/wiki/Android).
 
 ---
 
-<sub>© 2026 sadjo — tous droits réservés (voir [LICENSE](LICENSE)). ClassicPod n'est affilié ni à Apple, ni à Synology,
+<sub>© 2026 sadjo — tous droits réservés (voir [LICENSE](LICENSE)). ClassicPod n'est affilié ni à Apple, ni à Google, ni à Synology,
 ni à Spotify, ni aux projets Subsonic, Navidrome, Jellyfin ou Emby.</sub>

@@ -152,6 +152,7 @@ final class AppModel {
         AudioStationLog.write = { asLogger.notice("AUDIOSTATION \($0, privacy: .public)") }
         player.remoteFor = { [weak self] t in self?.connection(t.id.source)?.source as? SpotifySource }
         player.sourceName = { [weak self] t in self?.connection(t.id.source)?.name ?? "" }
+        player.errorNote = { [weak self] m in self?.show(m) }
         network.onReconnect = { [weak self] in self?.show("Réseau rétabli"); self?.checkAll(); self?.offline.resume() }
         offline.fetch = { [weak self] t in
             guard let self, let c = self.connection(t.id.source) else { throw SourceError.message("Connexion supprimée") }
@@ -186,7 +187,8 @@ final class AppModel {
 
     func schedulePrefetch(_ s: Screen) {
         prefetchTask?.cancel()
-        guard let p = s.items[safe: s.selection]?.prefetch else { return }
+        // Spotify : pas de chargement anticipé (quota de requêtes par compte, vite épuisé).
+        guard !isSpotify(s.sourceID), let p = s.items[safe: s.selection]?.prefetch else { return }
         prefetchTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(300))
             guard let self, !Task.isCancelled, self.top === s else { return }
@@ -197,6 +199,9 @@ final class AppModel {
     // MARK: - Navigation (molette)
 
     func push(_ s: Screen) {
+        // Écran ouvert depuis un écran d'une connexion (actions d'un album, d'un titre…) : même connexion, donc même
+        // attribution (logo Spotify). Pas « En cours », qui peut montrer un titre d'une autre source.
+        if s.sourceID == nil, s.kind != .nowPlaying { s.sourceID = top.sourceID }
         stack.append(s)
         watch(s)
         if s.kind == .nowPlaying { player.wheelMode = .position }   // avancement sélectionné à l'ouverture

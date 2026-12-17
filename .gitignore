@@ -4,3 +4,8 @@ ios/xtool/
 ios/.build-edition
 *.ipa
 .DS_Store
+android/**/build/
+android/.gradle/
+android/.kotlin/
+*.jks
+*.keystore

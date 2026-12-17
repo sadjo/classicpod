@@ -75,7 +75,8 @@ struct CarouselView: View {
     @State private var scrubbing: String?
 
     var body: some View {
-        if model.settings.carouselStyle == .grille {
+        // Spotify : grille seulement (pochettes à plat, ni inclinées, ni reflétées, ni superposées : règles de Spotify).
+        if model.settings.carouselStyle == .grille || model.isSpotify(screen.sourceID) {
             GridCarouselView(screen: screen, theme: theme)
         } else {
             flowBody
@@ -210,13 +211,15 @@ struct GridCarouselView: View {
             // Colonnes : 2 en portrait, plus en paysage (vignettes d'au plus 60 % de la hauteur : ≈ 2 lignes visibles).
             let cols = max(2, Int(((g.size.width - bar - pad) / (g.size.height * 0.6 + pad)).rounded(.up)))
             let cell = (g.size.width - bar - pad * CGFloat(cols + 1)) / CGFloat(cols)
-            let rowH = cell + 22 + pad                      // vignette + nom + espace
+            let gapName: CGFloat = 10                       // entre la pochette et son nom (cadre de sélection compris)
+            let inset: CGFloat = 14                         // marges en haut et en bas de la grille
+            let rowH = cell + gapName + 16 * theme.scale + pad + 6   // vignette + espace + nom + espace
             let sel = screen.selection
             let selRow = sel / cols
             let rows = (screen.items.count + cols - 1) / cols
-            let content = CGFloat(rows) * rowH
+            let content = CGFloat(rows) * rowH + inset * 2
             let rowPos = CGFloat(Double(selRow) + flick.frac)
-            let centered = g.size.height / 2 - rowH / 2 - rowPos * rowH
+            let centered = g.size.height / 2 - rowH / 2 - rowPos * rowH - inset
             let lowest = min(0, g.size.height - content)        // dernière ligne au bas de l'écran
             let top = max(min(centered, 0), lowest)
             let rowsAround = Int(ceil(g.size.height / rowH / 2)) + 2
@@ -224,12 +227,16 @@ struct GridCarouselView: View {
                 ForEach(visibleIndices(selRow: selRow, rowsAround: rowsAround, cols: cols), id: \.self) { i in
                     let item = screen.items[i]
                     let isSel = i == sel
-                    VStack(spacing: 3) {
+                    let spotify = model.isSpotify(screen.sourceID)
+                    VStack(spacing: gapName) {
                         if let key = item.cover {
-                            CoverImage(key: key)
+                            // Sélection : cadre autour de la pochette (jamais par-dessus pour Spotify).
+                            CoverImage(key: key, corner: spotify ? SpotifyBrand.artworkCorner : 6)
                                 .frame(width: cell, height: cell)
                                 .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .stroke(isSel ? theme.accent : .clear, lineWidth: 3))
+                                    .stroke(isSel && !spotify ? theme.accent : .clear, lineWidth: 3))
+                                .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .stroke(isSel && spotify ? theme.accent : .clear, lineWidth: 3).padding(-4))
                                 .shadow(color: .black.opacity(isSel ? 0.4 : 0.15), radius: isSel ? 6 : 2, y: 2)
                         }
                         Text(item.title).font(.system(size: 12 * theme.scale, weight: isSel ? .bold : .regular)).lineLimit(1)
@@ -238,7 +245,7 @@ struct GridCarouselView: View {
                     }
                     .scaleEffect(isSel ? 1.0 : 0.94)
                     .position(x: pad + cell / 2 + CGFloat(i % cols) * (cell + pad),
-                              y: top + CGFloat(i / cols) * rowH + rowH / 2)
+                              y: top + inset + CGFloat(i / cols) * rowH + rowH / 2)
                     .onTapGesture { screen.selection = i; model.select() }
                 }
             }

@@ -4,7 +4,7 @@ import ClassicPodCore
 
 /// Icône affichée à droite du titre d'une ligne de liste. Les fonctions ci-dessous sont appelées pendant l'affichage :
 /// elles ne doivent rien modifier (sinon l'affichage se relance sans fin).
-enum RowMark: Hashable { case favorite, phone, pending, nas }
+enum RowMark: Hashable { case explicit, favorite, phone, pending, nas }
 
 extension AppModel {
     func isFavorite(_ c: Connection, album: AlbumItem) -> Bool {
@@ -32,7 +32,9 @@ extension AppModel {
     }
 
     /// Titre gardé sur l'iPhone, ou en attente de téléchargement.
-    func marks(_ t: Track) -> [RowMark] { offline.isKept(t) ? [.phone] : (offline.isWanted(t) ? [.pending] : []) }
+    func marks(_ t: Track) -> [RowMark] {
+        (t.explicit == true ? [.explicit] : []) + (offline.isKept(t) ? [.phone] : (offline.isWanted(t) ? [.pending] : []))
+    }
 
     private func onNAS(_ c: Connection, _ type: String, _ raw: String) -> Bool {
         return false

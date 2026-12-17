@@ -26,7 +26,7 @@ extension Player {
         }
         remoteURIs = window; remoteBase = index; remoteLast = nil
         SpotifyRemote.shared.onState = { [weak self] st in self?.applyRemoteState(st) }
-        time = position; duration = Double(song.duration); errorMessage = nil
+        time = position; duration = Double(song.duration); errorMessage = nil; notice = nil
         Task { [weak self] in
             guard let self else { return }
             self.coverURL = await self.coverFor(song)
@@ -40,6 +40,10 @@ extension Player {
                 if !(await SpotifyRemote.shared.setShuffle(false)) { try? await r.setShuffle(false) }
                 self.remoteRepeat()
                 self.save()
+            } catch is SpotifyWaking {
+                // Pas une erreur : l'app Spotify s'ouvre pour lancer la lecture, puis rend la main à ClassicPod.
+                self.notice = "Ouverture de Spotify… retour automatique"
+                self.buffering = true
             } catch {
                 self.failed(error.localizedDescription)
             }
@@ -79,8 +83,11 @@ extension Player {
             remoteRetryOnReturn = false
             throw SourceError.message("installez l'app Spotify sur l'iPhone : c'est elle qui joue la musique")
         }
-        throw SourceError.message("ouverture de Spotify… retour automatique dans ClassicPod")
+        throw SpotifyWaking()
     }
+
+    /// L'app Spotify est en cours d'ouverture (réveil par le kit officiel) : étape normale, pas une erreur.
+    struct SpotifyWaking: Error {}
 
     /// Spotify a accepté la commande mais ne joue pas (appareil en veille ou autre appareil) : bascule vers l'iPhone,
     /// puis, si rien ne démarre, ouverture de l'app Spotify (iOS ne réveille pas une app en arrière-plan).
@@ -120,7 +127,7 @@ extension Player {
                         self.remoteURIs = [first]
                         self.remoteLast = nil
                         self.spotifyWoken = false
-                        self.errorMessage = nil
+                        self.errorMessage = nil; self.notice = nil
                         self.remoteDevice = st.deviceName
                         self.time = st.progress; self.anchor(st.progress)
                         if st.duration > 0 { self.duration = st.duration }
@@ -191,6 +198,7 @@ extension Player {
     /// true si le titre suivant est dans la fenêtre de Spotify (géré par Spotify).
     func remoteNext() -> Bool {
         guard let r = remote, index + 1 < remoteBase + remoteURIs.count else { return false }
+        guard remoteAllowed.canSkipNext else { restricted(); return true }
         index += 1; time = 0
         Task { [weak self] in
             if !(await SpotifyRemote.shared.next()) { try? await r.next() }
@@ -201,6 +209,7 @@ extension Player {
 
     func remotePrevious() -> Bool {
         guard let r = remote, index - 1 >= remoteBase else { return false }
+        guard remoteAllowed.canSkipPrevious else { restricted(); return true }
         index -= 1; time = 0
         // Spotify revient au début du titre si plus de 3 s sont écoulées : on se place d'abord au début.
         Task { [weak self] in
@@ -213,6 +222,7 @@ extension Player {
 
     func remoteSeek(_ s: Double) {
         guard let r = remote else { return }
+        guard remoteAllowed.canSeek else { scrubTarget = nil; restricted(); return }
         Task { [weak self] in
             if !(await SpotifyRemote.shared.seek(s)) { try? await r.seek(s) }
             try? await Task.sleep(for: .milliseconds(800))
@@ -226,8 +236,14 @@ extension Player {
         }
     }
 
+    /// Commande refusée par Spotify (compte gratuit, contenu restreint) : message de Spotify, rien n'est simulé.
+    func restricted() {
+        errorNote?("Action non disponible. Spotify Premium permet de lire n'importe quel titre, sans publicité. Essai gratuit sur spotify.com/premium.")
+    }
+
     func remoteRepeat() {
         guard let r = remote else { return }
+        guard remoteAllowed.canRepeat else { restricted(); return }
         let m = repeatMode == .one ? "track" : repeatMode == .all ? "context" : "off"
         Task { if !(await SpotifyRemote.shared.setRepeat(m)) { try? await r.setRepeat(m) } }
     }
@@ -245,13 +261,14 @@ extension Player {
     /// État poussé par l'app Spotify : position, lecture, titre en cours, fin de la fenêtre.
     func applyRemoteState(_ st: SpotifyRemote.State) {
         guard remote != nil else { return }
+        remoteAllowed = st
         let position = Double(st.positionMs) / 1000
         if scrubTarget == nil { time = position; anchor(position) }
         if st.durationMs > 0 { duration = Double(st.durationMs) / 1000 }
         isPlaying = !st.paused
         audible = !st.paused
         buffering = false
-        errorMessage = nil
+        errorMessage = nil; notice = nil
         let last = remoteLast
         remoteLast = (st.uri, !st.paused)
         let lastIndex = remoteBase + remoteURIs.count - 1

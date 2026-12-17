@@ -60,15 +60,26 @@ final class StaleFlag: @unchecked Sendable { var value = false }
 extension AppModel {
     /// Donnée d'écran avec cache (la clé commence par l'identifiant de la connexion).
     func cached<T: Codable>(_ key: String, _ fetch: () async throws -> T) async throws -> T {
+        // Spotify : quota de requêtes par compte et par jour ; ses listes changent peu : gardées une heure.
+        let spotify = connections.contains { $0.kind == .spotify && key.hasPrefix($0.cacheKey + "|") }
+        var kept: T?
         if let e = dataCache.get(key), let v = try? JSONDecoder().decode(T.self, from: e.data) {
+            kept = v
             let age = Date().timeIntervalSince(e.date)
             if LoadContext.prefetch && age < 60 { return v }
+            if spotify && age < 3600 { return v }
             if LoadContext.cacheFirst {
                 if age > 15 { LoadContext.stale?.value = true }    // moins de 15 s (ex. chargé à l'avance) : à jour
                 return v
             }
         }
-        let v = try await fetch()
+        let v: T
+        do { v = try await fetch() }
+        catch let SourceError.message(m) where spotify && m.contains("requêtes") {
+            // Quota de Spotify dépassé : dernière version gardée plutôt qu'une erreur.
+            if let kept { return kept }
+            throw SourceError.message(m)
+        }
         if let d = try? JSONEncoder().encode(v) { dataCache.set(key, d) }
         return v
     }
