@@ -32,7 +32,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
 
       - name: Clé d'envoi
         run: echo "${{ secrets.PLAY_UPLOAD_KEYSTORE }}" | base64 --decode > "$RUNNER_TEMP/upload.jks"
