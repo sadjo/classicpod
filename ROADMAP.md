@@ -10,10 +10,10 @@ fonction en ouvrant un [ticket « Proposer une évolution »](https://github.com
 | [Android](#android) | 🧪 En test, publication sur Google Play en préparation |
 | [Spotify](#spotify) | 🧪 En test, en attente de l'accord de Spotify |
 | [Apple Music](#apple-music) | 🔍 À l'étude |
-| [Affichage en paysage](#affichage-en-paysage) | 📐 Prévu |
+| [Affichage en paysage](#affichage-en-paysage) | ✅ Disponible (1.1) |
 | [Plus de personnalisation](#plus-de-personnalisation) | 📐 Prévu |
 | [Widgets iOS](#widgets-ios) | 📐 Prévu |
-| [Votre musique sur l'iPhone](#votre-musique-sur-liphone) | 📐 Prévu |
+| [Mes fichiers](#mes-fichiers) | ✅ Disponible (1.3) |
 
 ---
 
@@ -77,16 +77,21 @@ Votre musique sans ouvrir l'app :
 - **Favoris** : vos albums et playlists préférés, lancés d'un toucher ;
 - **Écran verrouillé** : un widget compact avec le titre en cours.
 
-## Votre musique sur l'iPhone
+## Mes fichiers
 
-**État : prévu.**
+**État : disponible dans la 1.3.**
 
-Une nouvelle connexion « Sur l'iPhone » pour écouter vos propres fichiers, sans serveur :
-- **Import depuis l'app Fichiers** (iCloud Drive, clé USB, autres apps) ou par le partage d'iOS ;
-- **Interface web d'import** : depuis votre ordinateur, sur le même Wi-Fi, ouvrez l'adresse affichée par ClassicPod et
-  glissez-déposez vos morceaux et vos dossiers ;
+Une nouvelle connexion « Mes fichiers » pour écouter vos propres fichiers, sans serveur, sur iPhone et Android :
+- **Import depuis l'app Fichiers** (iCloud Drive, clé USB, autres apps), par le partage d'iOS, ou par câble depuis le
+  Finder (macOS) ou iTunes (Windows) ; sur Android, copie de fichiers ou **dossier lié** du téléphone, lu sur place ;
+- **Transfert Wi-Fi** : depuis votre ordinateur, sur le même Wi-Fi, ouvrez l'adresse affichée par ClassicPod,
+  saisissez le code à 4 chiffres et glissez-déposez vos morceaux et vos dossiers ;
 - les titres, artistes, albums et pochettes sont lus dans les fichiers (MP3, AAC, ALAC, FLAC…) et rangés comme pour
-  les autres connexions : carrousel, favoris, molette.
+  les autres connexions : carrousel, favoris, molette ;
+- **infos et pochettes trouvées en ligne** (MusicBrainz) : noms officiels, pochettes et photos d'artistes, sans jamais
+  modifier vos fichiers ; les albums douteux vont dans « À vérifier ».
+
+Voir le [mode d'emploi](https://sadjo.github.io/classicpod/fr/documentation.html#mes-fichiers).
 
 ---
 

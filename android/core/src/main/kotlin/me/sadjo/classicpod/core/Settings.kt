@@ -110,6 +110,8 @@ data class AppSettings(
     // Sur le téléphone (écoute hors ligne) : qualité des titres gardés, téléchargement autorisé en 4G / 5G.
     val offlineQuality: StreamQuality = StreamQuality.mp3_320,
     val offlineCellular: Boolean = false,
+    /** « Mes fichiers » : compléter les infos et les pochettes en ligne (MusicBrainz, Cover Art Archive…). */
+    val onlineMetadata: Boolean = true,
     /** Guide de première utilisation déjà vu. */
     val guideSeen: Boolean = false,
     // Apparence

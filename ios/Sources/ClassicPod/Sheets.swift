@@ -127,6 +127,17 @@ struct AddConnectionSheet: View {
                             .disabled(busy || name.isEmpty || address.isEmpty || account.isEmpty || password.isEmpty || (needsOTP && otp.count < 6))
                     }
                 } else {
+                    if model.localConnection == nil {
+                        Section {
+                            Button {
+                                let c = model.ensureLocalConnection()
+                                model.sheet = nil
+                                model.push(model.sourceScreen(c))
+                            } label: {
+                                HStack { Text(tr("Mes fichiers")); Spacer(); Text("›").foregroundStyle(.secondary) }
+                            }
+                        } footer: { Text(tr("Votre musique copiée sur l'iPhone : app Fichiers, Finder ou iTunes, transfert Wi-Fi.")) }
+                    }
                     Section {
                         ForEach(available, id: \.self) { k in
                             Button {

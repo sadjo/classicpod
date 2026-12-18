@@ -6,6 +6,8 @@ iconPath: Resources/AppIcon.png
 skipLSP: true
 resources:
   - Resources/PrivacyInfo.xcprivacy
+  # Page du transfert Wi-Fi (copie de partage/transfert/index.html, scripts/transfert-web.sh)
+  - Resources/transfert.html
   # Traductions (clés = textes français ; catalogue i18n/en.json, fichiers générés par scripts/traductions.py)
   - Resources/en.lproj
   - Resources/fr.lproj

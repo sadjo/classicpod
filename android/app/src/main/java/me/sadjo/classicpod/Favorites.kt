@@ -112,8 +112,7 @@ fun AppModel.albumActionsScreen(c: Connection, a: AlbumItem) = Screen(a.displayT
         favoriteAction(Favorite(c.id, Favorite.Target.Album(a))),
         offlineGroupAction(c, a.id, OfflineIndex.Group.Kind.album, a.displayTitle, a.artist, a.cover) { dAlbumTracks(c, a) },
         openInAppItem(a.id.source, a.id.raw, "album"),
-        MenuItem(tr("Annuler"), action = { pop() }),
-    )
+    ) + localAlbumActions(c, a) + MenuItem(tr("Annuler"), action = { pop() })
 })
 
 /** Appui long sur une playlist. */

@@ -26,20 +26,28 @@
       par une clé du coffre de clés d'Android, qui ne quitte pas le téléphone, et exclus des sauvegardes.</li>
     <li>Les listes et pochettes déjà vues, en cache, pour un affichage rapide ; la dernière lecture ; les titres que vous
       gardez pour l'écoute hors ligne.</li>
+    <li>La musique que vous ajoutez dans Mes fichiers, avec les infos, pochettes et corrections trouvées pour elle.</li>
   </ul>
   <h3>Avec qui l'app communique</h3>
   <ul>
-    <li>Uniquement les services que vous ajoutez (votre NAS Synology, vos serveurs Subsonic ou Jellyfin, Spotify),
+    <li>Les services que vous ajoutez (votre NAS Synology, vos serveurs Subsonic ou Jellyfin, Spotify),
       directement depuis le téléphone, pour afficher votre musique et la lire.</li>
     <li>Spotify : connexion par la page officielle de Spotify ; l'app reçoit un jeton limité aux droits affichés
       (bibliothèque, commande de la lecture), révocable à tout moment dans votre compte Spotify.</li>
+    <li>Mes fichiers, « Compléter les infos en ligne » : pour trouver les infos et les pochettes de votre propre musique,
+      l'app recherche vos albums sur MusicBrainz, Cover Art Archive, la recherche iTunes d'Apple et Wikidata / Wikimedia
+      Commons. Seuls des noms d'artiste, d'album et de titre sont envoyés, sans identifiant ni compte. Pour le
+      désactiver : Réglages → Connexions → Mes fichiers → « Compléter les infos en ligne ».</li>
+    <li>Transfert Wi-Fi : l'ordinateur envoie ses fichiers directement au téléphone par votre réseau local ; rien ne
+      passe par Internet, et le transfert s'arrête dès que vous quittez son écran.</li>
     <li>Assistance : seulement si vous écrivez (Réglages → Aide). L'e-mail ou le ticket contient ce que vous y mettez et,
       pour un bug, un diagnostic que vous relisez avant l'envoi (versions, modèle du téléphone, types de connexions,
       dernières erreurs sans adresse ni identifiant).</li>
   </ul>
   <h3>Supprimer vos données</h3>
   <p>Réglages → Connexions → une connexion → « Supprimer la connexion » efface ses identifiants et son cache.
-    « Sur le téléphone » → « Tout retirer » efface les titres gardés. Supprimer l'app efface tout.</p>
+    « Sur le téléphone » → « Tout retirer » efface les titres gardés. Réglages → Connexions → Mes fichiers → « Retirer de
+    l'accueil » peut aussi supprimer vos fichiers. Supprimer l'app efface tout.</p>
   <p>Contact : par une « issue » sur <a href="https://github.com/sadjo/classicpod/issues">GitHub</a>.</p>
 </main>
 <footer>© 2026 sadjo — tous droits réservés.</footer>

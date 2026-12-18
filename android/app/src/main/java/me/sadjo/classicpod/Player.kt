@@ -380,6 +380,7 @@ class Player(internal val context: Context, internal val scope: CoroutineScope) 
                 val uri = when (src) {
                     is StreamSource.Http -> src.url
                     is StreamSource.File -> Uri.fromFile(File(src.path)).toString()
+                    is StreamSource.Content -> src.uri                 // « Mes fichiers » : dossier lié (accès SAF)
                     is StreamSource.Remote -> return@launch           // pris en charge par startRemote (Spotify)
                 }
                 val cover = runCatching { coverFor(song) }.getOrNull()
@@ -455,6 +456,7 @@ class Player(internal val context: Context, internal val scope: CoroutineScope) 
 /** Télécharge une image (pochette d'« En cours ») ; null si la réponse n'est pas une image. */
 suspend fun imageBytes(url: String): ByteArray? = withContext(Dispatchers.IO) {
     if (url.startsWith("file:")) return@withContext runCatching { File(Uri.parse(url).path!!).readBytes() }.getOrNull()
+    if (url.startsWith("content:")) return@withContext runCatching { ContentAccess.read(url) }.getOrNull()
     runCatching {
         val r = Http.client.newCall(okhttp3.Request.Builder().url(url).build()).execute()
         r.use {
@@ -463,4 +465,10 @@ suspend fun imageBytes(url: String): ByteArray? = withContext(Dispatchers.IO) {
             if (it.code == 200 && type.startsWith("image") && b != null && b.size > 200) b else null
         }
     }.getOrNull()
+}
+
+/** Lecture d'une adresse content:// (images des dossiers liés de « Mes fichiers »). */
+object ContentAccess {
+    @Volatile var resolver: android.content.ContentResolver? = null
+    fun read(url: String): ByteArray? = resolver?.openInputStream(Uri.parse(url))?.use { it.readBytes() }
 }

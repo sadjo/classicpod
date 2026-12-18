@@ -41,6 +41,8 @@ fun AppModel.homeScreen() = Screen("ClassicPod", build = {
         items += MenuItem("⚠ ${c.name}", tr("connexion requise · appui court"), action = { sheet = SheetKind.Login(c.id) })
     }
     items += connections.map { c ->
+        if (c.kind == SourceKind.local) return@map MenuItem(c.name, localSummary(), chevron = true, icon = MenuIcon.Source(c.kind),
+            action = { openLocal(c) })
         MenuItem(c.name, healthLine(c) ?: c.kind.label, if (c.connected) c.health.symbol else null, chevron = true,
             icon = MenuIcon.Source(c.kind),
             action = {
@@ -222,6 +224,7 @@ fun AppModel.trackActionsScreen(t: Track) = Screen(t.displayTitle, build = {
         items += MenuItem(tr("Note"), detail = "★".repeat(r) + "☆".repeat(5 - r), chevron = true, action = { push(ratingScreen(c, t)) })
     }
     offlineTrackAction(t)?.let { items += it }
+    localTrackAction(t)?.let { items += it }
     openInAppItem(t.id.source, t.id.raw, "track")?.let { items += it }
     items += MenuItem(tr("Annuler"), action = { pop() })
     items
@@ -419,6 +422,23 @@ fun AppModel.connectionScreen(c: Connection) = Screen(c.name, build = {
     )
     if (c.config.url.isNotEmpty()) {
         items += MenuItem(tr("Adresse"), tr("appui court : modifier"), shortURL(c.config.url), action = { sheet = SheetKind.Address(c.id) })
+    }
+    if (c.kind == SourceKind.local) {
+        items += MenuItem(tr("Espace utilisé"), tr("fichiers copiés dans l'app"), formatBytes(local.copiedSize))
+        items += onlineMetadataItem()
+        items += MenuItem(tr("Monter dans l'accueil"), action = { moveConnectionUp(c) })
+        items += MenuItem(tr("Supprimer la connexion"), tr("confirmation demandée"), action = {
+            push(Screen(tr("Supprimer ?"), build = {
+                listOf(
+                    MenuItem(tr("Annuler"), action = { pop() }),
+                    MenuItem(tr("Retirer « {0} »", c.name), tr("fichiers copiés gardés (retrouvés au prochain import)"),
+                        action = { removeConnection(c); popKeeping(); popKeeping() }),
+                    MenuItem(tr("Retirer et supprimer les fichiers"), tr("fichiers copiés effacés ; dossiers liés non touchés"),
+                        action = { removeConnection(c, deleteFiles = true); popKeeping(); popKeeping() }),
+                )
+            }))
+        })
+        return@Screen items
     }
     items += MenuItem(tr("Compte"), detail = if (c.connected) c.config.account else tr("Se connecter ›"),
         action = { if (!c.connected) sheet = SheetKind.Login(c.id) })

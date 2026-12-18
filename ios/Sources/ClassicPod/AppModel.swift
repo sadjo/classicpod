@@ -106,6 +106,10 @@ final class AppModel {
     let covers = CoverStore()
     /// Titres gardés sur l'iPhone (écoute hors ligne).
     let offline = OfflineStore()
+    /// Mes fichiers : musique ajoutée par l'utilisateur (Fichiers, Finder / iTunes, transfert Wi-Fi).
+    let local = LocalStore()
+    /// Sélecteur de l'app Fichiers ouvert (« Ajouter des fichiers… »).
+    var filePicker = false
 
     /// Connexions, dans l'ordre de l'accueil.
     var connections: [Connection] = []
@@ -153,7 +157,7 @@ final class AppModel {
         player.remoteFor = { [weak self] t in self?.connection(t.id.source)?.source as? SpotifySource }
         player.sourceName = { [weak self] t in self?.connection(t.id.source)?.name ?? "" }
         player.errorNote = { [weak self] m in self?.show(m) }
-        network.onReconnect = { [weak self] in self?.show(tr("Réseau rétabli")); self?.checkAll(); self?.offline.resume() }
+        network.onReconnect = { [weak self] in self?.show(tr("Réseau rétabli")); self?.checkAll(); self?.offline.resume(); self?.local.resumeEnrichment() }
         offline.fetch = { [weak self] t in
             guard let self, let c = self.connection(t.id.source) else { throw SourceError.message(tr("Connexion supprimée")) }
             if c.kind == .spotify { throw SourceError.unsupported }
@@ -173,6 +177,9 @@ final class AppModel {
             return nil
         }
         offline.onChange = { [weak self] in self?.refreshAll() }
+        local.onChange = { [weak self] in self?.adoptLocalFiles(); self?.refreshAll() }
+        local.onError = { [weak self] m in self?.show(m) }
+        local.enrichBlocker = { [weak self] in self?.localEnrichBlocker() }
         player.restore()
         stack = [homeScreen()]
         watch(stack[0])

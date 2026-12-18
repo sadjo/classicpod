@@ -61,6 +61,8 @@ extension AppModel {
     /// Donnée d'écran avec cache (la clé commence par l'identifiant de la connexion).
     func cached<T: Codable>(_ key: String, _ fetch: () async throws -> T) async throws -> T {
         // Spotify : quota de requêtes par compte et par jour ; ses listes changent peu : gardées une heure.
+        // Mes fichiers : listes recalculées sur place, jamais gardées (elles changent à chaque ajout).
+        if key.hasPrefix(LocalStore.sourceID + "|") { return try await fetch() }
         let spotify = connections.contains { $0.kind == .spotify && key.hasPrefix($0.cacheKey + "|") }
         var kept: T?
         if let e = dataCache.get(key), let v = try? JSONDecoder().decode(T.self, from: e.data) {
@@ -136,6 +138,7 @@ extension AppModel {
     func warmConnections() {
         checkAll()
         offline.resume()                       // titres « Sur l'iPhone » encore à télécharger
+        local.rescan()                         // Mes fichiers : fichiers déposés par Fichiers ou le Finder
         checkFavorites()                       // favoris disparus ou renumérotés
         for c in connections where c.connected {
             if let src = c.source as? AudioStationSource { let cl = src.client; Task.detached(priority: .utility) { await cl.warmUp() } }

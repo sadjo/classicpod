@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -110,6 +111,7 @@ class ClassicPodApp : Application() {
     override fun onCreate() {
         super.onCreate()
         applyLanguage(this)               // avant les premiers textes de l'interface
+        ContentAccess.resolver = contentResolver
         model = AppModel(this)
         // Retour au premier plan : connexions rouvertes ; arrière-plan : dernière lecture gardée.
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -152,12 +154,20 @@ class MainActivity : ComponentActivity() {
     private val model: AppModel get() = (application as ClassicPodApp).model
     private var controller: ListenableFuture<MediaController>? = null
 
+    // « Mes fichiers » : sélecteurs du système (SAF, aucune permission de stockage).
+    private val openAudio = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> model.local.importFiles(uris) }
+    private val openFolderToCopy = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> uri?.let { model.local.importTree(it) } }
+    private val openFolderToLink = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> uri?.let { model.local.link(it) } }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // Langue de l'app changée dans les réglages d'Android pendant que l'app tournait : écrans reconstruits.
         if (applyLanguage(this)) model.refreshAll()
         handle(intent)
+        model.pickAudioFiles = { launchPicker { openAudio.launch(arrayOf("audio/*", "application/ogg", "application/x-flac")) } }
+        model.pickFolderToCopy = { launchPicker { openFolderToCopy.launch(null) } }
+        model.pickFolderToLink = { launchPicker { openFolderToLink.launch(null) } }
         setContent { RootView(model) }
     }
 
@@ -176,6 +186,10 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
+    }
+
+    private fun launchPicker(f: () -> Unit) {
+        try { f() } catch (e: android.content.ActivityNotFoundException) { model.show(tr("Sélecteur de fichiers indisponible")) }
     }
 
     /** Retour de la page de connexion de Spotify (classicpod://spotify?code=…). */
@@ -211,6 +225,12 @@ fun RootView(model: AppModel) {
     val activity = androidx.compose.ui.platform.LocalContext.current as? MainActivity
     LaunchedEffect(immersive) { activity?.applyImmersive(immersive) }
     LaunchedEffect(immersive, theme.bodyTop) { activity?.setLightBars(immersive && theme.bodyTop.isLight) }
+    // Transfert Wi-Fi : écran gardé allumé tant qu'il est ouvert.
+    val keepOn = model.keepScreenOn
+    LaunchedEffect(keepOn) {
+        val f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        activity?.window?.let { if (keepOn) it.addFlags(f) else it.clearFlags(f) }
+    }
     // Bouton Retour du téléphone : comme MENU (sur l'accueil, l'app passe en arrière-plan).
     BackHandler(enabled = model.stack.size > 1) { model.menu() }
 
@@ -278,18 +298,21 @@ private fun TitleBar(model: AppModel, theme: Theme, title: String, back: Boolean
     val p = model.player
     Row(Modifier.fillMaxWidth().height((34 * s).dp).background(theme.barBackground).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (!theme.classic) Text(if (back) "‹" else " ", color = theme.muted, modifier = Modifier.width(16.dp), fontSize = (16 * s).sp)
+        // Flèche de retour (style moderne) : un appui revient à l'écran précédent, comme MENU.
+        if (!theme.classic) Text(if (back) "‹" else " ", color = theme.muted, fontSize = (16 * s).sp,
+            modifier = Modifier.width(16.dp).clickable(remember { MutableInteractionSource() }, null, enabled = back) { model.menu() })
         Text(title, color = theme.ink, fontSize = (16 * s).sp, fontWeight = if (theme.classic) FontWeight.Medium else FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = if (theme.classic) TextAlign.Start else TextAlign.Center,
             modifier = Modifier.weight(1f))
         // Écrans d'une connexion Spotify : logo officiel (attribution exigée par Spotify).
         if (model.isSpotify(model.top.sourceID)) SpotifyLogo(dark = !theme.barBackground.isLight, height = 20.dp)
-        // Mode immersif (barre d'état masquée) : niveau de la batterie à côté de l'état de lecture.
+        // Mode immersif (barre d'état masquée) : niveau de la batterie à côté de l'état de lecture, ou tout à droite
+        // s'il n'y a rien en lecture.
         if (model.settings.immersive) BatteryIndicator(model.battery, theme)
         // Titre en cours de chargement : petit indicateur discret.
         if (p.buffering && p.errorMessage == null) CircularProgressIndicator(Modifier.size((11 * s).dp), color = theme.muted, strokeWidth = 1.5.dp)
         // Appui sur l'indicateur de lecture : ouvre « En cours » (zone de toucher agrandie).
-        Box(Modifier.size(34.dp).offset(x = 11.dp).clickable(remember { MutableInteractionSource() }, null) { model.openNowPlaying() },
+        if (p.current != null || !model.settings.immersive) Box(Modifier.size(34.dp).offset(x = 11.dp).clickable(remember { MutableInteractionSource() }, null) { model.openNowPlaying() },
             contentAlignment = Alignment.Center) {
             if (p.current != null) Icon(if (p.isPlaying) Icons.Filled.PlayArrow else Icons.Filled.Pause, tr("En cours"), tint = theme.ink,
                 modifier = Modifier.size((14 * s).dp))

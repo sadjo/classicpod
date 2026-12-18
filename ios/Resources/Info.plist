@@ -8,7 +8,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>ClassicPod</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.2.1</string>
+	<string>1.3.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>CFBundleURLTypes</key>
@@ -52,7 +52,34 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>ClassicPod se connecte aux serveurs de musique de votre réseau local.</string>
+	<string>ClassicPod se connecte aux serveurs de musique de votre réseau local et reçoit les fichiers du transfert Wi-Fi.</string>
+	<!-- Mes fichiers : dossier Documents visible dans Fichiers (« Sur mon iPhone › ClassicPod ») et dans le partage de
+	     fichiers du Finder / d'iTunes -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<!-- « Partager › ClassicPod » / « Ouvrir avec » pour un fichier audio (copié dans Documents/Inbox par iOS) -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Audio</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.audio</string>
+				<string>public.mp3</string>
+				<string>public.mpeg-4-audio</string>
+				<string>org.xiph.flac</string>
+				<string>com.microsoft.waveform-audio</string>
+				<string>public.aiff-audio</string>
+			</array>
+		</dict>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

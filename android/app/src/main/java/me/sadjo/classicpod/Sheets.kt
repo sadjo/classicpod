@@ -170,7 +170,9 @@ private fun AddConnectionSheet(model: AppModel) {
     var message by remember { mutableStateOf<String?>(null) }
     // Spotify : proposé dès que Spotify accorde l'accès Business (SpotifyAuth.BUSINESS_ACCESS).
     val available = listOf(SourceKind.audioStation, SourceKind.subsonic, SourceKind.jellyfin) +
-        if (SpotifyAuth.BUSINESS_ACCESS) listOf(SourceKind.spotify) else emptyList()
+        (if (SpotifyAuth.BUSINESS_ACCESS) listOf(SourceKind.spotify) else emptyList()) +
+        // « Mes fichiers » : une seule (créée aussi au premier import).
+        (if (model.localConnection() == null) listOf(SourceKind.local) else emptyList())
 
     val k = kind
     if (k == null) {
@@ -179,6 +181,13 @@ private fun AddConnectionSheet(model: AppModel) {
         for (t in available) {
             Row(Modifier.fillMaxWidth().clickable {
                 if (t == SourceKind.spotify) { model.sheet = SheetKind.SpotifyLogin(null); return@clickable }
+                if (t == SourceKind.local) {
+                    model.sheet = null
+                    val c = model.ensureLocalConnection()
+                    model.show(tr("« {0} » ajoutée à l'accueil", c.name))
+                    model.openLocal(c)
+                    return@clickable
+                }
                 kind = t
                 name = when (t) { SourceKind.audioStation -> "Synology Audio"; SourceKind.subsonic -> "Navidrome"; SourceKind.jellyfin -> "Jellyfin"; else -> t.label }
             }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {

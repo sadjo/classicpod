@@ -51,6 +51,8 @@ final class Connection {
             guard let t = Keychain.get("\(c.id).token"), let cid = c.clientID else { return (UnavailableSource(id: c.id, kind: c.kind), false) }
             let key = "\(c.id).token"
             return (SpotifySource(id: c.id, auth: SpotifyAuth(clientID: cid, refreshToken: t) { Keychain.set(key, $0) }), true)
+        case .local:
+            return (LocalStore.source, true)
         default:
             return (UnavailableSource(id: c.id, kind: c.kind), false)
         }
@@ -230,7 +232,8 @@ extension AppModel {
         stack.forEach { $0.refresh() }
     }
 
-    func removeConnection(_ c: Connection) {
+    func removeConnection(_ c: Connection, deleteFiles: Bool = false) {
+        if c.kind == .local, deleteFiles { local.deleteAll() }
         if let src = c.source as? AudioStationSource { Task { await src.client.logout() } }
         c.forgetSecrets()
         connections.removeAll { $0.id == c.id }

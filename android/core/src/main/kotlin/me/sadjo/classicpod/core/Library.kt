@@ -27,7 +27,9 @@ enum class SourceKind(val badge: String) {
         subsonic -> "Subsonic / OpenSubsonic"
         jellyfin -> "Jellyfin / Emby"
         spotify -> "Spotify"
-        local -> tr("Sur le téléphone")
+        // « Mes fichiers » : musique copiée dans l'app ou lue dans des dossiers liés (distinct du hors ligne,
+        // « Sur le téléphone »).
+        local -> tr("Mes fichiers")
     }
 }
 
@@ -140,6 +142,8 @@ sealed class StreamSource {
     data class File(val path: String) : StreamSource()
     /** Lecture confiée à une autre app, pilotée à distance (Spotify : URI du titre). */
     data class Remote(val uri: String) : StreamSource()
+    /** Fichier d'un dossier lié (« Mes fichiers ») : adresse content:// lue sur place (accès SAF). */
+    data class Content(val uri: String) : StreamSource()
 }
 
 /** Erreurs communes des connexions. Message calculé à la lecture (traduit dans la langue de l'interface). */

@@ -170,6 +170,26 @@ extension AppModel {
                     tr("Les favoris apparaissent en tête du menu principal."),
                 ]),
             ]),
+            (tr("Mes fichiers"), tr("votre musique copiée sur l'iPhone"), [
+                GuidePage(symbol: "folder.badge.plus", title: tr("Ajouter de la musique"), lines: [
+                    tr("Mes fichiers → Ajouter des fichiers… : depuis l'app Fichiers."),
+                    tr("Ou déposez-les dans Fichiers → Sur mon iPhone → ClassicPod,"),
+                    tr("ou par le Finder / iTunes, iPhone branché, onglet Fichiers."),
+                    tr("MP3, AAC, ALAC, FLAC, WAV, AIFF."),
+                ]),
+                GuidePage(symbol: "wifi", title: tr("Transfert Wi-Fi"), lines: [
+                    tr("Mes fichiers → Transfert Wi-Fi : adresse et code affichés."),
+                    tr("Ouvrez l'adresse sur un ordinateur du même Wi-Fi, saisissez le code,"),
+                    tr("puis glissez des fichiers ou des dossiers."),
+                    tr("Le transfert s'arrête en quittant l'écran."),
+                ]),
+                GuidePage(symbol: "sparkles", title: tr("Infos et pochettes"), lines: [
+                    tr("Chaque album est recherché sur MusicBrainz : noms, numéros, pochette."),
+                    tr("En cas de doute : « À vérifier », à choisir ou laisser tel quel."),
+                    tr("Vos fichiers ne sont jamais modifiés ; centre maintenu sur un album :"),
+                    tr("« Annuler les corrections » ou « Rechercher à nouveau »."),
+                ]),
+            ]),
             (tr("Sur l'iPhone"), tr("écoute hors ligne"), [
                 GuidePage(symbol: "arrow.down.circle", title: tr("Garder sur l'iPhone"), lines: [
                     tr("Centre maintenu sur un titre, un album ou une playlist →"),

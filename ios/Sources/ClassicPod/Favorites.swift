@@ -92,7 +92,7 @@ extension AppModel {
         ] + [favoriteAction(Favorite(connectionID: c.id, target: .album(a))),
              offlineGroupAction(c, id: a.id, kind: .album, title: a.displayTitle, subtitle: a.artist, cover: a.cover,
                                 tracks: { [unowned self] in try await dAlbumTracks(c, a) }),
-             openInAppItem(a.id, "album")].compactMap { $0 } + extraAlbumActions(a) + [
+             openInAppItem(a.id, "album")].compactMap { $0 } + localAlbumActions(c, a) + extraAlbumActions(a) + [
             MenuItem(title: tr("Annuler"), action: { [unowned self] in pop() }),
         ] }
     }

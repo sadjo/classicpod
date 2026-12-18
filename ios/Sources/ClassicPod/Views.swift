@@ -15,7 +15,7 @@ struct ClassicPodApp: App {
             // Retour au premier plan : connexions rouvertes avant la première action.
             .onChange(of: phase) { _, p in
                 if p == .active { model.warmConnections(); model.player.resumeAfterSpotify() }
-                if p == .background { model.player.save() }     // dernière lecture gardée avant une fermeture
+                if p == .background { model.player.save(); model.stopTransferIfShown() }   // dernière lecture gardée ; transfert Wi-Fi arrêté
             }
     }
 }
@@ -116,6 +116,10 @@ struct RootView: View {
         .persistentSystemOverlays(immersive ? .hidden : .automatic)
         .preferredColorScheme(theme.dark ? .dark : .light)
         .animation(.easeInOut(duration: 0.2), value: model.toast)
+        // Mes fichiers : fichiers ou dossiers choisis dans l'app Fichiers, copiés dans l'app.
+        .fileImporter(isPresented: $model.filePicker, allowedContentTypes: [.audio, .folder], allowsMultipleSelection: true) { r in
+            if case .success(let urls) = r { model.importPicked(urls) }
+        }
         .sheet(item: $model.sheet) { kind in
             switch kind {
             case .login(let id):
@@ -210,14 +214,21 @@ struct TitleBar: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            if !theme.classic { Text(back ? "‹" : " ").frame(width: 16, alignment: .leading).foregroundStyle(theme.muted) }
+            // Flèche de retour (style moderne) : un appui revient à l'écran précédent, comme MENU.
+            if !theme.classic {
+                Text(back ? "‹" : " ").frame(width: 16, alignment: .leading).foregroundStyle(theme.muted)
+                    .frame(width: 34, height: 34, alignment: .leading).contentShape(Rectangle())
+                    .onTapGesture { if back { model.menu() } }
+                    .padding(.trailing, -18)
+            }
             Text(title).lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: theme.classic ? .leading : .center)
             // Écrans d'une connexion Spotify : logo officiel (attribution exigée par Spotify).
             if model.isSpotify(model.top.sourceID) {
                 SpotifyLogo(dark: !theme.barBackground.isLight, height: 20)
             }
-            // Mode immersif (barre d'état masquée) : niveau de la batterie à côté de l'état de lecture.
+            // Mode immersif (barre d'état masquée) : niveau de la batterie à côté de l'état de lecture, ou tout à droite
+            // s'il n'y a rien en lecture.
             if model.settings.immersive { BatteryIndicator(battery: model.battery, theme: theme) }
             // Titre en cours de chargement : petit indicateur discret (l'écran « En cours » ne bouge plus).
             if model.player.buffering, model.player.errorMessage == nil {
@@ -225,11 +236,15 @@ struct TitleBar: View {
                     .transition(.opacity)
             }
             // Appui sur l'indicateur de lecture : ouvre « En cours » (zone de toucher agrandie).
-            Image(systemName: model.player.isPlaying ? "play.fill" : "pause.fill")
-                .font(.system(size: 11 * theme.scale)).opacity(model.player.current == nil ? 0 : 1)
-                .frame(width: 34, height: 34).contentShape(Rectangle())
-                .onTapGesture { model.openNowPlaying() }
-                .padding(.trailing, -11)
+            if model.player.current != nil {
+                Image(systemName: model.player.isPlaying ? "play.fill" : "pause.fill")
+                    .font(.system(size: 11 * theme.scale))
+                    .frame(width: 34, height: 34).contentShape(Rectangle())
+                    .onTapGesture { model.openNowPlaying() }
+                    .padding(.trailing, -11)
+            } else if !model.settings.immersive {
+                Color.clear.frame(width: 34, height: 34).padding(.trailing, -11)   // titre centré au même endroit
+            }
         }
         .font(.system(size: 16 * theme.scale, weight: theme.classic ? .medium : .bold))
         .foregroundStyle(theme.ink)

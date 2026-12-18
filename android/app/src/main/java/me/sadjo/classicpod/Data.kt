@@ -70,6 +70,8 @@ class LoadFlags(val cacheFirst: Boolean = false, val prefetch: Boolean = false) 
 /** Donnée d'écran avec cache (la clé commence par l'identifiant de la connexion). */
 suspend fun <T> AppModel.cached(key: String, ser: KSerializer<T>, fetch: suspend () -> T): T {
     val flags = coroutineContext[LoadFlags]
+    // « Mes fichiers » : listes calculées sur le téléphone, toujours à jour (pas de cache).
+    if (connections.any { it.kind == SourceKind.local && key.startsWith(it.cacheKey + "|") }) return fetch()
     // Spotify : quota de requêtes par compte et par jour ; ses listes changent peu : gardées une heure.
     val spotify = connections.any { it.kind == SourceKind.spotify && key.startsWith(it.cacheKey + "|") }
     var kept: T? = null
@@ -151,7 +153,7 @@ fun AppModel.warmConnections() {
     checkAll()
     offline.resume()                       // titres « Sur le téléphone » encore à télécharger
     checkFavorites()                       // favoris disparus ou renumérotés
-    for (c in connections.filter { it.connected }) {
+    for (c in connections.filter { it.connected && it.kind != SourceKind.local }) {
         (c.source as? AudioStationSource)?.let { src -> scope.launch(Dispatchers.IO) { src.client.warmUp() } }
         warm { dPlaylists(c) }
     }

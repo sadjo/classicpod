@@ -14,7 +14,7 @@ public enum SourceKind: String, Codable, CaseIterable, Sendable {
         case .subsonic: "Subsonic / OpenSubsonic"
         case .jellyfin: "Jellyfin / Emby"
         case .spotify: "Spotify"
-        case .local: tr("Sur l'iPhone")
+        case .local: tr("Mes fichiers")
         }
     }
     /// Pastille courte (listes de la vue unifiée).

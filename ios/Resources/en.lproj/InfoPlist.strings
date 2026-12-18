@@ -1,1 +1,1 @@
-"NSLocalNetworkUsageDescription" = "ClassicPod connects to the music servers on your local network.";
+"NSLocalNetworkUsageDescription" = "ClassicPod connects to the music servers on your local network and receives files sent over Wi-Fi.";

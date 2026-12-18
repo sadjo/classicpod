@@ -94,6 +94,7 @@ extension AppModel {
     // MARK: - Menu d'une connexion
 
     func sourceScreen(_ c: Connection) -> Screen {
+        if c.kind == .local { return localSourceScreen(c) }
         let s = Screen(c.name) { [unowned self] in
             var items = [
                 MenuItem(title: tr("Artistes"), chevron: true, action: { [unowned self] in push(artistsScreen(c)) },
@@ -274,6 +275,7 @@ extension AppModel {
                                       chevron: true, action: { [unowned self] in push(ratingScreen(c, t)) }))
             }
             if let keep = offlineTrackAction(t) { items.append(keep) }
+            if let del = localTrackAction(t) { items.append(del) }
             if let open = openInAppItem(t.id, "track") { items.append(open) }
             items.append(MenuItem(title: tr("Annuler"), action: { [unowned self] in pop() }))
             return items
@@ -501,6 +503,10 @@ extension AppModel {
                 MenuItem(title: tr("Type"), detail: c.kind.label),
                 MenuItem(title: tr("Nom"), subtitle: tr("appui court : renommer"), detail: c.name, action: { [unowned self] in sheet = .rename(c.id) }),
             ]
+            if c.kind == .local {
+                items += localConnectionSettings(c)
+                return items
+            }
             if !c.config.url.isEmpty {
                 items.append(MenuItem(title: tr("Adresse"), subtitle: tr("appui court : modifier"), detail: shortURL(c.config.url),
                                       action: { [unowned self] in sheet = .address(c.id) }))

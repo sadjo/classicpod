@@ -5,6 +5,32 @@
 What's new in the app published on the App Store, version by version. Upcoming features are on the
 [roadmap](ROADMAP.en.md).
 
+## 1.3 — December 18, 2026
+
+**New**
+- **My files: your own music in ClassicPod.** A new connection with Artists, Albums, Songs, Genres, Folders and
+  Search, sorted by tags (album artist, “feat.” songs grouped together, compilations under “Various Artists”);
+  without tags, the artist, album and title are worked out from the path (Artist/Album/01 Title.mp3).
+- **Adding files on iPhone**: “Add files…” from the Files app (files or folders), dropping straight into “On My
+  iPhone › ClassicPod”, file sharing from the Finder (macOS) or iTunes (Windows), “Share › ClassicPod” from another
+  app. MP3, AAC / M4A, ALAC, FLAC, WAV, AIFF, CAF.
+- **On Android**: “Add files…” (copied into the app) and “Link a folder…” (read where it is, no copy, never
+  modified). The same formats, plus OGG and Opus.
+- **Wi-Fi transfer**: the screen shows an address and a 4-digit code; from a web browser on a computer on the same
+  Wi-Fi, drag in your files and folders. The transfer only runs while the screen is open.
+- **Info and artwork online**: each album is recognized on MusicBrainz (name, artist, tracks and lengths); official
+  names, year, genre, artwork and artist photo applied when the match is certain, otherwise suggested in “To
+  review”. Your files are never modified; “Undo corrections” and “Search again” on an album. “Fill in info online”
+  setting (on by default).
+- **Deleting**: long press on a song, an album or a folder → Delete; “Remove from main menu”, keeping or deleting
+  the files.
+- **Also**: in full-screen mode, the battery sits on the far right when nothing is playing; the ‹ arrow in the top bar
+  goes back to the previous screen.
+
+**Privacy**
+- Still no data collected. “Fill in info online” only sends artist, album and song names (MusicBrainz, Cover Art
+  Archive, iTunes Search, Wikidata / Wikimedia Commons); Wi-Fi transfer stays on your local network.
+
 ## 1.2.1 — December 2026
 
 **Improvements**
@@ -21,7 +47,7 @@ What's new in the app published on the App Store, version by version. Upcoming f
 **Improvements**
 - “Website” and “Privacy” links (Settings → About) open in the app's language.
 
- (Google Play release coming)
+## Android 1.2 — in testing (Google Play release coming)
 
 First Android version, on par with iPhone app 1.2: click wheel, Carousel (3D, slide, fade, grid),
 vinyl-style Now Playing, Synology Audio Station, Subsonic / OpenSubsonic and Jellyfin / Emby connections, favorites,

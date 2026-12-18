@@ -43,6 +43,7 @@ suspend fun <T> withLimit(ms: Long, op: suspend () -> T): T =
 
 /** Vérification légère d'une connexion (8 s maximum) ; « lent » au-delà de 3 s. */
 suspend fun AppModel.checkHealth(c: Connection) {
+    if (c.kind == me.sadjo.classicpod.core.SourceKind.local) { c.health = Health.Ok; return }      // « Mes fichiers » : sur le téléphone
     if (!c.connected) { c.health = Health.Login; refreshAll(); return }
     if (!network.online) { c.health = Health.Unreachable(tr("pas de réseau")); refreshAll(); return }
     val start = System.currentTimeMillis()
@@ -165,6 +166,7 @@ private suspend fun AppModel.streamTest(c: Connection): List<MenuItem> = try {
         if (track == null) return@withContext listOf(MenuItem(tr("Essai de lecture"), detail = tr("aucun titre")))
         val q = if (network.onCellular) settings.cellularQuality else settings.wifiQuality
         when (val src = c.source.stream(track, q)) {
+            is StreamSource.Content -> listOf(MenuItem(tr("Essai de lecture"), track.displayTitle, tr("dossier lié ✓")))
             is StreamSource.File -> listOf(MenuItem(tr("Essai de lecture"), track.displayTitle,
                 if (File(src.path).exists()) tr("fichier ✓") else tr("fichier absent ⚠")))
             is StreamSource.Remote -> {

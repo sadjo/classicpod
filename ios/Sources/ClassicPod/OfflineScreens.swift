@@ -135,7 +135,7 @@ extension AppModel {
 
     /// « Garder sur l'iPhone » / « Retirer de l'iPhone » pour un titre (pas Spotify).
     func offlineTrackAction(_ t: Track) -> MenuItem? {
-        guard connection(t.id.source)?.kind != .spotify else { return nil }
+        guard ![.spotify, .local].contains(connection(t.id.source)?.kind) else { return nil }
         if offline.isWanted(t) {
             return MenuItem(title: tr("✕ Retirer de l'iPhone"), subtitle: offline.isKept(t) ? nil : tr("téléchargement en attente"),
                             action: { [unowned self] in offline.remove(track: t); pop(); show(tr("Titre retiré de l'iPhone")) })
@@ -147,7 +147,7 @@ extension AppModel {
     /// Album ou playlist entier.
     func offlineGroupAction(_ c: Connection, id: ItemID, kind: OfflineIndex.Group.Kind, title: String, subtitle: String,
                             cover: CoverRef?, tracks: @escaping @MainActor () async throws -> [Track]) -> MenuItem? {
-        guard c.kind != .spotify else { return nil }
+        guard c.kind != .spotify, c.kind != .local else { return nil }
         if offline.group(id, kind: kind, title: title) != nil {
             return MenuItem(title: tr("✕ Retirer de l'iPhone"), action: { [unowned self] in
                 offline.remove(group: id); pop(); show(tr("« {0} » retiré de l'iPhone", title))

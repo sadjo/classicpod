@@ -5,6 +5,33 @@
 Les évolutions de l'app publiée sur l'App Store, version par version. Les fonctions à venir sont sur la
 [feuille de route](ROADMAP.md).
 
+## 1.3 — 18 décembre 2026
+
+**Nouveautés**
+- **Mes fichiers : votre propre musique dans ClassicPod.** Une nouvelle connexion avec Artistes, Albums, Morceaux,
+  Genres, Dossiers et Rechercher, classée par tags (artiste de l'album, « feat. » regroupés, compilations sous
+  « Artistes divers ») ; sans tags, artiste, album et titre sont déduits du chemin (Artiste/Album/01 Titre.mp3).
+- **Ajouter des fichiers sur l'iPhone** : « Ajouter des fichiers… » depuis l'app Fichiers (fichiers ou dossiers), dépôt
+  direct dans « Sur mon iPhone › ClassicPod », partage de fichiers du Finder (macOS) ou d'iTunes (Windows), « Partager ›
+  ClassicPod » depuis une autre app. MP3, AAC / M4A, ALAC, FLAC, WAV, AIFF, CAF.
+- **Sur Android** : « Ajouter des fichiers… » (copie dans l'app) et « Lier un dossier… » (lu sur place, sans copie,
+  jamais modifié). Les mêmes formats, plus OGG et Opus.
+- **Transfert Wi-Fi** : l'écran affiche une adresse et un code à 4 chiffres ; depuis le navigateur d'un ordinateur du
+  même Wi-Fi, glissez vos fichiers et dossiers. Le transfert ne fonctionne que tant que l'écran est ouvert.
+- **Infos et pochettes en ligne** : chaque album est reconnu sur MusicBrainz (nom, artiste, pistes et durées) ; noms
+  officiels, année, genre, pochette et photo d'artiste appliqués quand la correspondance est sûre, sinon proposés dans
+  « À vérifier ». Vos fichiers ne sont jamais modifiés ; « Annuler les corrections » et « Rechercher à nouveau » sur un
+  album. Réglage « Compléter les infos en ligne » (activé par défaut).
+- **Suppression** : appui long sur un titre, un album ou un dossier → Supprimer ; « Retirer de l'accueil » en gardant
+  ou en supprimant les fichiers.
+- **Aussi** : en plein écran, la batterie se place tout à droite quand rien ne joue ; la flèche ‹ de la barre du haut
+  revient à l'écran précédent.
+
+**Confidentialité**
+- Toujours aucune donnée collectée. « Compléter les infos en ligne » n'envoie que des noms d'artiste, d'album et de
+  titre (MusicBrainz, Cover Art Archive, recherche iTunes, Wikidata / Wikimedia Commons) ; le transfert Wi-Fi reste
+  sur le réseau local.
+
 ## 1.2.1 — décembre 2026
 
 **Améliorations**
@@ -21,7 +48,7 @@ Les évolutions de l'app publiée sur l'App Store, version par version. Les fonc
 **Améliorations**
 - Liens « Site » et « Confidentialité » (Réglages → À propos) dans la langue de l'app.
 
- (sortie sur Google Play à venir)
+## Android 1.2 — en test (sortie sur Google Play à venir)
 
 Première version Android, au niveau de l'app iPhone 1.2 : molette, carrousel (3D, diapositive, fondu, grille),
 « En cours » façon vinyle, connexions Synology Audio Station, Subsonic / OpenSubsonic et Jellyfin / Emby, favoris,

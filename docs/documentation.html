@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClassicPod — user guide</title>
-<meta name="description" content="ClassicPod user guide: the click wheel, adding a connection (Synology, Subsonic, Jellyfin), Settings, Android and troubleshooting.">
+<meta name="description" content="ClassicPod user guide: the click wheel, adding a connection (Synology, Subsonic, Jellyfin), My files and Wi-Fi transfer, Settings, Android and troubleshooting.">
 <link rel="alternate" hreflang="en" href="https://sadjo.github.io/classicpod/documentation.html">
 <link rel="alternate" hreflang="fr" href="https://sadjo.github.io/classicpod/fr/documentation.html">
 <link rel="alternate" hreflang="x-default" href="https://sadjo.github.io/classicpod/documentation.html">
@@ -65,6 +65,64 @@
   </ul>
   <p>Playlists made by Spotify (Daily Mix, editorial playlists…) can't be played by third-party apps: they're marked
     “EDITORIAL” and open in the Spotify app with a long press.</p>
+
+  <h2 id="mes-fichiers">My files</h2>
+  <p>“My files” is your own music, copied into ClassicPod, with no server needed. It shows up as a connection on the
+    main menu (created with your first files), with Artists, Albums, Songs, Genres, Folders and Search. Songs are
+    sorted by their tags: by album artist, with “feat.” songs gathered under the album's artist and compilations under
+    “Various Artists”. When a file has no tags, they're worked out from its path
+    (<code>Artist/Album/01 Title.mp3</code>).</p>
+
+  <h3>Adding music on iPhone</h3>
+  <ul>
+    <li><b>“Add files…”</b> (in My files): pick files or whole folders in the Files app (iCloud Drive, USB drive,
+      other apps).</li>
+    <li><b>The Files app</b>: ClassicPod's folder shows up under “On My iPhone › ClassicPod”; whatever you drop in it
+      appears in My files.</li>
+    <li><b>From a computer, with a cable</b>: plug in your iPhone, then in the Finder (macOS) or iTunes (Windows),
+      go to the Files tab → ClassicPod and drag in your songs.</li>
+    <li><b>From another app</b>: Share → ClassicPod.</li>
+    <li>Formats: MP3, AAC / M4A, ALAC, FLAC, WAV, AIFF, CAF.</li>
+  </ul>
+
+  <h3>Adding music on Android</h3>
+  <ul>
+    <li><b>“Add files…”</b>: the Android picker; the files or folder you choose are copied into the app.</li>
+    <li><b>“Link a folder…”</b>: a folder on your phone read where it is, with no copy. ClassicPod never changes or
+      deletes anything in it, and reads it again each time you open My files.</li>
+    <li>Formats: the same as on iPhone, plus OGG and Opus.</li>
+  </ul>
+
+  <h3>Wi-Fi transfer</h3>
+  <ul>
+    <li>In My files → “Wi-Fi transfer”: the screen shows an address (<code>http://…:8080</code>) and a 4-digit code.</li>
+    <li>On a computer connected to the same Wi-Fi, open that address in a web browser, enter the code, then drag in
+      your files or folders (their folder structure is kept).</li>
+    <li>The transfer only runs while this screen is open: it stops when you leave it or when the app goes to the
+      background. After 5 wrong codes, close and reopen the screen to get a new code.</li>
+    <li>Everything stays on your local network: nothing goes through the internet.</li>
+  </ul>
+
+  <h3>Info and artwork</h3>
+  <ul>
+    <li>After each addition, each album is looked up online on <b>MusicBrainz</b> (name, artist, number of tracks and
+      length of each one).</li>
+    <li>When the match is certain, the official names, track numbers, year, a missing genre, the artwork (Cover Art
+      Archive, otherwise iTunes Search) and the artist photo (Wikidata / Wikimedia Commons) are applied automatically.
+      Progress shows at the top of My files.</li>
+    <li>When in doubt, the album goes to <b>“To review”</b>: choose one of up to 3 suggestions, or “Leave as is”.</li>
+    <li>Your files are never modified: corrections are kept by the app. On an album, a long press offers
+      “Undo corrections” (back to the files' own info) and “Search again”.</li>
+    <li>The “Fill in info online” setting (Settings → Connections → My files) is on by default; turn it off and
+      no request is sent. Without Wi-Fi, it follows Settings → Quality → “Download on 4G / 5G”.</li>
+  </ul>
+
+  <h3>Deleting</h3>
+  <ul>
+    <li>Long press on a song, an album or a folder → “Delete”: the files are erased from the phone. Only files copied
+      into the app can be deleted (never those in a linked folder).</li>
+    <li>Settings → Connections → My files → “Remove from main menu”: keep the files, or delete them too.</li>
+  </ul>
 
   <h2>Settings</h2>
   <table>

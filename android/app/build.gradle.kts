@@ -19,7 +19,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = setting("CLASSICPOD_VERSION_CODE")?.toInt() ?: 1
-        versionName = setting("CLASSICPOD_VERSION_NAME") ?: "1.2"
+        versionName = setting("CLASSICPOD_VERSION_NAME") ?: "1.3"
         // Client ID de l'app Spotify de l'éditeur (pas un secret : connexion PKCE) et adresse d'assistance.
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${setting("CLASSICPOD_SPOTIFY_CLIENT_ID") ?: ""}\"")
         buildConfigField("String", "SUPPORT_EMAIL", "\"${setting("CLASSICPOD_SUPPORT_EMAIL") ?: ""}\"")

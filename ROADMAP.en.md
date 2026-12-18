@@ -10,10 +10,10 @@ feature by opening a [“Suggest a feature” issue](https://github.com/sadjo/cl
 | [Android](#android) | 🧪 In testing, Google Play release being prepared |
 | [Spotify](#spotify) | 🧪 In testing, waiting for Spotify's approval |
 | [Apple Music](#apple-music) | 🔍 Under consideration |
-| [Landscape view](#landscape-view) | 📐 Planned |
+| [Landscape view](#landscape-view) | ✅ Available (1.1) |
 | [More customization](#more-customization) | 📐 Planned |
 | [iOS widgets](#ios-widgets) | 📐 Planned |
-| [Your music on iPhone](#your-music-on-iphone) | 📐 Planned |
+| [My files](#my-files) | ✅ Available (1.3) |
 
 ---
 
@@ -77,16 +77,21 @@ Your music without opening the app:
 - **Favorites**: your favorite albums and playlists, started with a tap;
 - **Lock Screen**: a compact widget showing the current track.
 
-## Your music on iPhone
+## My files
 
-**Status: planned.**
+**Status: available in 1.3.**
 
-A new “On iPhone” connection to play your own files, no server needed:
-- **Import from the Files app** (iCloud Drive, USB drive, other apps) or from the iOS share sheet;
-- **Web import page**: from your computer, on the same Wi-Fi, open the address shown by ClassicPod and
-  drag and drop your songs and folders;
+A new “My files” connection to play your own files, no server needed, on iPhone and Android:
+- **Import from the Files app** (iCloud Drive, USB drive, other apps), from the iOS share sheet, or over a cable from
+  the Finder (macOS) or iTunes (Windows); on Android, copy files or **link a folder** on the phone, read where it is;
+- **Wi-Fi transfer**: from your computer, on the same Wi-Fi, open the address shown by ClassicPod, enter the
+  4-digit code and drag and drop your songs and folders;
 - titles, artists, albums and artwork are read from the files (MP3, AAC, ALAC, FLAC…) and organized just like
-  the other connections: Carousel, favorites, click wheel.
+  the other connections: Carousel, favorites, click wheel;
+- **info and artwork found online** (MusicBrainz): official names, covers and artist photos, without ever
+  changing your files; doubtful albums go to “To review”.
+
+See the [user guide](https://sadjo.github.io/classicpod/documentation.html#mes-fichiers).
 
 ---
 

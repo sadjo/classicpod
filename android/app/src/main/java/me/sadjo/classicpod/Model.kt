@@ -139,7 +139,17 @@ class AppModel(val context: Context) {
     val dataCache = DataCache(context)
     val covers = CoverStore(context)
     val offline = OfflineStore(context, scope)
+    /** « Mes fichiers » : fichiers copiés dans l'app et dossiers liés. */
+    val local = LocalStore(context, scope)
     val player = Player(context, scope)
+    /** Transfert Wi-Fi en cours (écran ouvert). */
+    var transfer: TransferSession? = null
+    /** Écran gardé allumé (transfert Wi-Fi). */
+    var keepScreenOn by mutableStateOf(false)
+    /** Sélecteurs du système (fournis par l'activité) : fichiers audio, dossier à copier, dossier à lier. */
+    var pickAudioFiles: (() -> Unit)? = null
+    var pickFolderToCopy: (() -> Unit)? = null
+    var pickFolderToLink: (() -> Unit)? = null
 
     /** Connexions, dans l'ordre de l'accueil. */
     val connections = mutableStateListOf<Connection>()
@@ -188,7 +198,7 @@ class AppModel(val context: Context) {
         player.sourceName = { t -> connection(t.id.source)?.name ?: "" }
         player.errorNote = { show(it) }
         player.onCellular = { network.onCellular }
-        network.onReconnect = { show(tr("Réseau rétabli")); checkAll(); offline.resume() }
+        network.onReconnect = { show(tr("Réseau rétabli")); checkAll(); offline.resume(); local.enrich() }
         offline.fetch = { t ->
             val c = connection(t.id.source) ?: throw SourceError.Message(tr("Connexion supprimée"))
             if (c.kind == SourceKind.spotify) throw SourceError.Unsupported
@@ -209,6 +219,22 @@ class AppModel(val context: Context) {
             }
         }
         offline.onChange = { refreshAll() }
+        local.settings = { settings }
+        local.blocker = {
+            when {
+                !network.online -> tr("en attente du réseau")
+                network.onCellular && !settings.offlineCellular -> tr("en attente du Wi-Fi (4G / 5G non autorisée)")
+                else -> null
+            }
+        }
+        local.onChange = { refreshAll() }
+        local.onLibrary = {
+            // Listes ouvertes de « Mes fichiers » rechargées (rescan, infos mises à jour).
+            val id = localConnection()?.id
+            for (s in stack) if (id != null && s.sourceID == id && s.loader != null) reload(s)
+        }
+        local.message = { show(it) }
+        local.ensureConnection = { ensureLocalConnection() }
         player.restore()
         val home = homeScreen()
         stack.add(home)
@@ -370,6 +396,10 @@ class AppModel(val context: Context) {
     }
 
     /** Retour au premier plan : connexions rouvertes avant la première action. */
-    fun onForeground() { warmConnections(); player.resumeAfterSpotify() }
-    fun onBackground() { player.save() }
+    fun onForeground() {
+        warmConnections(); player.resumeAfterSpotify()
+        if (localConnection() != null) local.rescan()           // « Mes fichiers » : fichiers ajoutés ou retirés entre-temps
+        resumeTransfer()
+    }
+    fun onBackground() { player.save(); stopTransfer(pause = true) }
 }

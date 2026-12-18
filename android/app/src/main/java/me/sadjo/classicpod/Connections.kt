@@ -86,7 +86,7 @@ class Connection(config: SourceConfig, private val model: AppModel) {
                 val key = "${c.id}.token"
                 SpotifySource(c.id, SpotifyAuth(cid, t, onRefresh = { s[key] = it })) to true
             }
-            SourceKind.local -> none
+            SourceKind.local -> model.local.source(c.id) to true
         }
     }
 
@@ -225,7 +225,8 @@ fun AppModel.addConnection(c: Connection) {
     scope.launch { checkHealth(c) }
 }
 
-fun AppModel.removeConnection(c: Connection) {
+fun AppModel.removeConnection(c: Connection, deleteFiles: Boolean = false) {
+    if (c.kind == SourceKind.local) { local.detach(); if (deleteFiles) local.deleteAll() }
     (c.source as? AudioStationSource)?.let { src -> scope.launch { src.client.logout() } }
     c.forgetSecrets()
     connections.removeAll { it.id == c.id }

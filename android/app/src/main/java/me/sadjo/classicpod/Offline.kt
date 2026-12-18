@@ -228,7 +228,7 @@ class OfflineStore(context: Context, private val scope: CoroutineScope) {
             withContext(Dispatchers.IO) { from.copyTo(File(dir, name), overwrite = true) }
             name to File(dir, name).length()
         }
-        is StreamSource.Remote -> throw SourceError.Unsupported
+        is StreamSource.Remote, is StreamSource.Content -> throw SourceError.Unsupported
     }
 }
 
@@ -327,7 +327,8 @@ fun AppModel.offlineGroupActions(g: OfflineIndex.Group) = Screen(g.title, build 
 
 /** « Garder sur le téléphone » / « Retirer du téléphone » pour un titre (pas Spotify). */
 fun AppModel.offlineTrackAction(t: Track): MenuItem? {
-    if (connection(t.id.source)?.kind == SourceKind.spotify) return null
+    // Spotify : contenu protégé ; « Mes fichiers » : déjà sur le téléphone.
+    if (connection(t.id.source)?.kind.let { it == SourceKind.spotify || it == SourceKind.local }) return null
     if (offline.isWanted(t)) {
         return MenuItem(tr("✕ Retirer du téléphone"), if (offline.isKept(t)) null else tr("téléchargement en attente"),
             action = { offline.remove(t); pop(); show(tr("Titre retiré du téléphone")) })
@@ -338,7 +339,7 @@ fun AppModel.offlineTrackAction(t: Track): MenuItem? {
 /** Album ou playlist entier. */
 fun AppModel.offlineGroupAction(c: Connection, id: ItemID, kind: OfflineIndex.Group.Kind, title: String, subtitle: String,
                                 cover: CoverRef?, tracks: suspend () -> List<Track>): MenuItem? {
-    if (c.kind == SourceKind.spotify) return null
+    if (c.kind == SourceKind.spotify || c.kind == SourceKind.local) return null
     if (offline.group(id, kind, title) != null) {
         return MenuItem(tr("✕ Retirer du téléphone"), action = { offline.removeGroup(id); pop(); show(tr("« {0} » retiré du téléphone", title)) })
     }

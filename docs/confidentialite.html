@@ -27,20 +27,28 @@
       from the Android Keystore, which never leaves the phone, and left out of backups.</li>
     <li>Lists and artwork you've already seen, cached for quick display; your last playback; the songs you keep
       for offline listening.</li>
+    <li>The music you add to My files, along with the info, artwork and corrections found for it.</li>
   </ul>
   <h3>Who the app talks to</h3>
   <ul>
-    <li>Only the services you add (your Synology NAS, your Subsonic or Jellyfin servers, Spotify), directly from your
+    <li>The services you add (your Synology NAS, your Subsonic or Jellyfin servers, Spotify), directly from your
       phone, to show your music and play it.</li>
     <li>Spotify: you sign in on Spotify's official page; the app gets a token limited to the permissions shown
       (library, playback control), which you can revoke at any time in your Spotify account.</li>
+    <li>My files, “Fill in info online”: to find the info and artwork of your own music, the app looks up your albums on
+      MusicBrainz, Cover Art Archive, Apple's iTunes Search and Wikidata / Wikimedia Commons. Only artist, album and
+      song names are sent, with no identifier and no account. To turn it off: Settings → Connections → My files →
+      “Fill in info online”.</li>
+    <li>Wi-Fi transfer: your computer sends its files straight to your phone over your local network; nothing goes
+      through the internet, and the transfer stops as soon as you leave its screen.</li>
     <li>Support: only if you write to us (Settings → Help). The email or issue contains what you put in it and,
       for a bug, a diagnostic report you read before sending (versions, phone model, types of connections, recent
       errors with no address or username).</li>
   </ul>
   <h3>Deleting your data</h3>
   <p>Settings → Connections → a connection → “Delete connection” erases its credentials and its cache.
-    “On this phone” → “Remove all” erases the songs you've kept. Deleting the app erases everything.</p>
+    “On this phone” → “Remove all” erases the songs you've kept. Settings → Connections → My files → “Remove from main
+    menu” can delete your files too. Deleting the app erases everything.</p>
   <p>Contact: open an issue on <a href="https://github.com/sadjo/classicpod/issues">GitHub</a>.</p>
 </main>
 <footer>© 2026 sadjo — all rights reserved.</footer>

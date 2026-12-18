@@ -39,6 +39,7 @@ No account to create, no ads, no data collected.
 | **Synology Audio Station** | Your NAS's entire library, ratings, playlists (two-factor authentication supported) |
 | **Subsonic / OpenSubsonic** | Navidrome, Airsonic, Gonic, Ampache… |
 | **Jellyfin / Emby** | Your media server |
+| **My files** | Your own music copied into the app: from the Files app, the Finder / iTunes, a linked folder (Android) or Wi-Fi transfer |
 | **Spotify** | *Coming soon*: your library, played by the Spotify app and controlled from ClassicPod (Premium account) |
 
 Add several connections, even of the same type, in the order you like on the main menu.
@@ -51,6 +52,8 @@ Add several connections, even of the same type, in the order you like on the mai
 - **Now Playing**, vinyl style: the wheel sets the position, the volume, Shuffle or Repeat.
 - **Favorites** at the top of the main menu.
 - **On this phone**: keep a song, an album or a playlist to listen offline.
+- **My files**: your own songs (MP3, AAC, ALAC, FLAC…), sorted by their tags, with artwork, official names
+  and artist photos found online (MusicBrainz), without ever changing your files.
 - **Background playback**: lock screen, notification (Android), headphones and Bluetooth.
 - **Your style**: colors, light or dark theme, text size, vibrations, full-screen mode.
 - **Built-in help**: a first-run guide and complete help in Settings.
@@ -67,6 +70,8 @@ The [user guide](https://sadjo.github.io/classicpod/documentation.html) covers e
 
 ClassicPod talks directly to your servers, from your phone. Passwords and tokens are stored in the iOS
 Keychain, or encrypted with the Android Keystore; nothing goes through a server run by the developer.
+For My files, looking up info and artwork only sends artist, album and song names
+(MusicBrainz, Cover Art Archive, iTunes, Wikidata), and can be turned off in Settings.
 See the [privacy policy](https://sadjo.github.io/classicpod/confidentialite.html).
 
 ## Need help?
@@ -77,8 +82,8 @@ See the [privacy policy](https://sadjo.github.io/classicpod/confidentialite.html
 
 ## Coming soon
 
-Release on **Google Play**, Spotify, Apple Music, more customization, widgets and importing your own
-music: see the **[roadmap](ROADMAP.en.md)** and the one on the [website](https://sadjo.github.io/classicpod/feuille-de-route.html).
+Release on **Google Play**, Spotify, Apple Music, more customization and widgets:
+see the **[roadmap](ROADMAP.en.md)** and the one on the [website](https://sadjo.github.io/classicpod/feuille-de-route.html).
 
 ## For the curious and for developers
 

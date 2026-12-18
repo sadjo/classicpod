@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>ClassicPod — Transfert Wi-Fi</title>
+<style>
+/* Thème sombre par défaut (comme l'app), clair si le système le demande */
+:root{--bg:#1b1c1f;--card:#f6f4ef;--ink:#16161a;--muted:#6a6a73;--line:rgba(20,20,30,.1);--soft:#ebe8e1;
+  --accent:#e8612c;--ok:#2e9d5b;--err:#c8362b;--page-ink:#f3f2ee;--page-muted:#9a9ba6}
+@media(prefers-color-scheme:light){:root{--bg:#e9e6df;--page-ink:#16161a;--page-muted:#5f5f69}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--page-ink);min-height:100vh;
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+[hidden]{display:none!important}
+.wrap{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;margin-bottom:20px}
+.icone{width:44px;height:44px;border-radius:22.5%;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.logo small{display:block;font-weight:500;font-size:13px;color:var(--page-muted)}
+.card{background:var(--card);color:var(--ink);border-radius:20px;padding:22px;margin-bottom:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+h2{font-size:17px;margin:0 0 12px}
+.muted{color:var(--muted);font-size:13.5px}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:var(--accent);color:#fff}
+button.sec{background:var(--soft);color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button.mini{padding:4px 10px;font-size:12.5px;border-radius:8px;background:transparent;color:var(--err);border:1px solid currentColor}
+/* Bandeau « écran fermé » */
+#bandeau{position:sticky;top:0;z-index:5;background:var(--err);color:#fff;padding:12px 18px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+#bandeau button{background:#fff;color:var(--err);padding:6px 14px}
+/* Écran du code */
+#ecran-code .card{max-width:420px;margin:8vh auto 0;text-align:center}
+#code{font:700 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.45em;text-align:center;width:100%;max-width:240px;
+  padding:14px 0 14px .45em;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);margin:14px 0 8px}
+#code:focus{outline:none;border-color:var(--accent)}
+.erreur{color:var(--err);font-size:14px;min-height:1.5em}
+/* En-tête principal */
+.entete{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.libre{background:var(--soft);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:600}
+/* Zone de dépôt */
+#depot{border:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);border-radius:16px;padding:34px 16px;text-align:center;transition:background .15s}
+#depot.survol{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#depot .gros{font-size:18px;font-weight:700;margin:0 0 4px}
+.boutons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+/* File d'envoi */
+.barre{height:6px;border-radius:9px;background:var(--soft);overflow:hidden}
+.barre i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.globale{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.globale .barre{height:9px;margin-bottom:14px}
+ul.liste{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto}
+ul.liste li{padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.ligne{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.nom{overflow-wrap:anywhere}
+.etat{white-space:nowrap;font-size:13px;color:var(--muted)}
+.etat.ok{color:var(--ok)}.etat.err{color:var(--err)}
+li .barre{margin-top:5px}
+details.ignores{margin-top:12px}
+details.ignores summary{cursor:pointer;color:var(--muted);font-size:13.5px}
+/* Arborescence */
+.arbre details{margin-left:0}
+.arbre details details,.arbre .fic{margin-left:18px}
+.arbre summary,.arbre .fic{display:flex;align-items:center;gap:8px;padding:7px 4px;border-top:1px solid var(--line);font-size:14px}
+.arbre summary{cursor:pointer;font-weight:600;list-style:none}
+.arbre summary::-webkit-details-marker{display:none}
+.arbre summary::before{content:"▸";color:var(--accent);width:12px;transition:transform .15s}
+.arbre details[open]>summary::before{transform:rotate(90deg)}
+.arbre .fic::before{content:"♪";color:var(--muted);width:12px}
+.arbre .taille{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap;font-weight:400}
+@media(max-width:560px){.wrap{padding:16px 12px 40px}.card{padding:16px;border-radius:16px}#depot{padding:22px 10px}}
+</style>
+</head>
+<body>
+<div id="bandeau" hidden><span data-t="ferme"></span><button id="reessayer" data-t="reessayer"></button></div>
+
+<div class="wrap">
+  <div class="logo"><img class="icone" alt="" src="data:image/png;base64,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"><div>ClassicPod<small data-t="sousTitre"></small></div></div>
+
+  <!-- Écran du code à 4 chiffres -->
+  <section id="ecran-code" hidden>
+    <div class="card">
+      <h2 data-t="codeTitre"></h2>
+      <p class="muted" data-t="codeAide"></p>
+      <form id="form-code" autocomplete="off">
+        <input id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="Code">
+        <div class="erreur" id="code-erreur"></div>
+        <button type="submit" data-t="valider"></button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Écran principal -->
+  <section id="ecran-principal" hidden>
+    <div class="card entete">
+      <div><h2 id="appareil" style="margin:0"></h2><span class="muted" data-t="garder"></span></div>
+      <span class="libre" id="libre"></span>
+    </div>
+
+    <div class="card">
+      <div id="depot">
+        <p class="gros" data-t="deposer"></p>
+        <p class="muted" id="formats"></p>
+        <div class="boutons">
+          <button type="button" id="btn-fichiers" data-t="choisirFichiers"></button>
+          <button type="button" class="sec" id="btn-dossier" data-t="choisirDossier"></button>
+        </div>
+        <input type="file" id="in-fichiers" multiple hidden>
+        <input type="file" id="in-dossier" webkitdirectory directory multiple hidden>
+      </div>
+    </div>
+
+    <div class="card" id="carte-file" hidden>
+      <div class="globale">
+        <h2 style="margin:0" data-t="fileEnvoi"></h2>
+        <span>
+          <button type="button" class="sec" id="vider" data-t="vider"></button>
+          <button type="button" class="sec" id="annuler" data-t="annuler"></button>
+        </span>
+      </div>
+      <div class="muted" id="resume" style="margin-bottom:6px"></div>
+      <div class="globale"><div class="barre" style="flex:1"><i id="barre-globale"></i></div></div>
+      <ul class="liste" id="liste-file"></ul>
+      <details class="ignores" id="bloc-ignores" hidden><summary id="titre-ignores"></summary><ul class="liste" id="liste-ignores"></ul></details>
+    </div>
+
+    <div class="card">
+      <div class="globale"><h2 style="margin:0" data-t="dansApp"></h2><span class="muted" id="total-app"></span></div>
+      <div class="arbre" id="arbre"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+// --- Textes FR / EN ---
+const TEXTES = {
+  fr: {
+    titre: "ClassicPod — Transfert Wi-Fi", sousTitre: "Transfert Wi-Fi",
+    ferme: "L'écran Transfert Wi-Fi est fermé sur l'appareil.", reessayer: "Réessayer",
+    codeTitre: "Code de connexion", valider: "Valider",
+    codeAide: "Saisissez le code à 4 chiffres affiché sur l'écran Transfert Wi-Fi de l'appareil.",
+    codeFaux: "Code incorrect, réessayez.",
+    tropEssais: "Trop d'essais : fermez et rouvrez l'écran Transfert Wi-Fi sur l'appareil pour obtenir un nouveau code.",
+    garder: "Gardez l'écran Transfert Wi-Fi ouvert pendant l'envoi.", libre: "{0} libres",
+    deposer: "Déposez ici vos fichiers ou dossiers de musique", formats: "Formats acceptés : {0}",
+    choisirFichiers: "Choisir des fichiers", choisirDossier: "Choisir un dossier",
+    fileEnvoi: "Envoi", annuler: "Annuler", vider: "Vider la liste", resume: "{0} / {1} fichiers — {2} sur {3}",
+    attente: "En attente", termine: "Terminé", annule: "Annulé", erreur: "Erreur",
+    e400: "chemin refusé", e401: "session expirée", e415: "format non accepté", e507: "espace insuffisant", eReseau: "connexion perdue",
+    ignores: "{0} fichier(s) ignoré(s)", formatRefuse: "format non accepté",
+    espace: "Attention : ces fichiers occupent {0} mais il ne reste que {1} sur l'appareil. Envoyer quand même ?",
+    dansApp: "Musique dans l'app", vide: "Aucun fichier pour l'instant.", nbFichiers: "{0} fichier(s) — {1}",
+    supprimer: "Supprimer", confFichier: "Supprimer « {0} » de l'appareil ?",
+    confDossier: "Supprimer le dossier « {0} » et tout son contenu ({1} fichier(s)) ?",
+    quitter: "Un envoi est en cours.", unites: ["o", "Ko", "Mo", "Go", "To"]
+  },
+  en: {
+    titre: "ClassicPod — Wi-Fi transfer", sousTitre: "Wi-Fi transfer",
+    ferme: "The Wi-Fi transfer screen is closed on the device.", reessayer: "Retry",
+    codeTitre: "Connection code", valider: "Confirm",
+    codeAide: "Enter the 4-digit code shown on the device's Wi-Fi transfer screen.",
+    codeFaux: "Wrong code, please try again.",
+    tropEssais: "Too many attempts: close and reopen the Wi-Fi transfer screen on the device to get a new code.",
+    garder: "Keep the Wi-Fi transfer screen open while sending.", libre: "{0} free",
+    deposer: "Drop your music files or folders here", formats: "Accepted formats: {0}",
+    choisirFichiers: "Choose files", choisirDossier: "Choose a folder",
+    fileEnvoi: "Upload", annuler: "Cancel", vider: "Clear list", resume: "{0} / {1} files — {2} of {3}",
+    attente: "Waiting", termine: "Done", annule: "Cancelled", erreur: "Error",
+    e400: "path refused", e401: "session expired", e415: "format not accepted", e507: "not enough space", eReseau: "connection lost",
+    ignores: "{0} file(s) skipped", formatRefuse: "format not accepted",
+    espace: "Warning: these files take {0} but only {1} is left on the device. Send anyway?",
+    dansApp: "Music in the app", vide: "No files yet.", nbFichiers: "{0} file(s) — {1}",
+    supprimer: "Delete", confFichier: "Delete “{0}” from the device?",
+    confDossier: "Delete the folder “{0}” and everything in it ({1} file(s))?",
+    quitter: "An upload is in progress.", unites: ["B", "KB", "MB", "GB", "TB"]
+  }
+};
+const LANGUE = (navigator.language || "en").toLowerCase().startsWith("fr") ? "fr" : "en";
+const t = (cle, ...args) => TEXTES[LANGUE][cle].replace(/\{(\d)\}/g, (_, i) => args[i]);
+document.documentElement.lang = LANGUE;
+document.title = t("titre");
+document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, texte) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texte != null) e.textContent = texte; return e; };
+
+// Taille lisible (base 1024, virgule en français)
+function taille(o) {
+  let i = 0; while (o >= 1024 && i < 4) { o /= 1024; i++; }
+  return o.toLocaleString(LANGUE, { maximumFractionDigits: i < 2 ? 0 : 1 }) + " " + TEXTES[LANGUE].unites[i];
+}
+// Chemin → URL : chaque segment encodé
+const url = chemin => "/api/fichiers/" + chemin.split("/").map(encodeURIComponent).join("/");
+
+// --- État ---
+let infos = { nom: "ClassicPod", appareil: "", libre: 0, formats: [] };
+let file = [];          // éléments {fichier, chemin, etat, li}
+let enCours = null;     // élément en cours d'envoi
+let xhrCourant = null;
+let fermes = new Set(); // dossiers repliés par l'utilisateur
+
+// --- Écrans et erreurs ---
+class Erreur401 extends Error {}
+class ErreurReseau extends Error {}
+function afficherCode(msg) {
+  $("ecran-principal").hidden = true; $("ecran-code").hidden = false; $("bandeau").hidden = true;
+  $("code-erreur").textContent = msg || ""; $("code").value = ""; $("code").focus();
+}
+function afficherReseau() { $("bandeau").hidden = false; }
+
+// Requête JSON : gère 401 (→ code) et l'absence de réponse (→ bandeau)
+async function api(methode, chemin, corps) {
+  let r;
+  try {
+    r = await fetch(chemin, { method: methode, credentials: "same-origin", cache: "no-store",
+      headers: corps ? { "Content-Type": "application/json" } : {}, body: corps ? JSON.stringify(corps) : undefined });
+  } catch (e) { afficherReseau(); throw new ErreurReseau(); }
+  $("bandeau").hidden = true;
+  if (r.status === 401) { afficherCode(); throw new Erreur401(); }
+  return r;
+}
+
+// --- Chargement ---
+async function charger() {
+  try {
+    const r = await api("GET", "/api/info");
+    if (!r.ok) throw new Error(r.status);
+    infos = await r.json();
+    $("ecran-code").hidden = true; $("ecran-principal").hidden = false;
+    $("appareil").textContent = infos.nom + (infos.appareil ? " · " + infos.appareil : "");
+    $("formats").textContent = t("formats", (infos.formats || []).join(", "));
+    majLibre(infos.libre);
+    await chargerFichiers();
+  } catch (e) { if (!(e instanceof Erreur401) && !(e instanceof ErreurReseau)) console.error(e); }
+}
+function majLibre(o) { if (typeof o === "number") { infos.libre = o; $("libre").textContent = t("libre", taille(o)); } }
+
+// --- Code à 4 chiffres ---
+let envoiCode = false;
+async function validerCode() {
+  const code = $("code").value;
+  if (code.length !== 4 || envoiCode) return;
+  envoiCode = true;
+  try {
+    const r = await api("POST", "/api/code", { code });
+    if (r.ok) { $("code-erreur").textContent = ""; await charger(); }
+    else if (r.status === 429) afficherCode(t("tropEssais"));
+    else afficherCode(t("codeFaux"));
+  } catch (e) { /* déjà affiché */ } finally { envoiCode = false; }
+}
+$("code").addEventListener("input", e => {
+  e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4);
+  if (e.target.value.length === 4) validerCode();
+});
+$("form-code").addEventListener("submit", e => { e.preventDefault(); validerCode(); });
+$("reessayer").addEventListener("click", () => { $("bandeau").hidden = true; charger(); });
+
+// --- Sélection des fichiers ---
+const cache = chemin => chemin.split("/").some(s => s.startsWith("."));
+const extension = nom => { const i = nom.lastIndexOf("."); return i > 0 ? nom.slice(i + 1).toLowerCase() : ""; };
+
+// Lit tout le contenu d'un dossier (readEntries renvoie par paquets)
+function lireDossier(entree) {
+  return new Promise((ok, ko) => {
+    const lecteur = entree.createReader(), tout = [];
+    const suite = () => lecteur.readEntries(lot => { if (!lot.length) ok(tout); else { tout.push(...lot); suite(); } }, ko);
+    suite();
+  });
+}
+// Parcours récursif : renvoie [{fichier, chemin}]
+async function parcourir(entree, liste) {
+  if (entree.isFile) {
+    const fichier = await new Promise((ok, ko) => entree.file(ok, ko));
+    liste.push({ fichier, chemin: entree.fullPath.replace(/^\/+/, "") });
+  } else if (entree.isDirectory) {
+    for (const e of await lireDossier(entree)) await parcourir(e, liste);
+  }
+}
+
+// Filtre (cachés, formats) puis ajoute à la file
+function ajouter(candidats) {
+  const formats = (infos.formats || []).map(f => f.toLowerCase());
+  const acceptes = [], refuses = [];
+  for (const c of candidats) {
+    if (!c.chemin || cache(c.chemin)) continue;
+    (formats.includes(extension(c.chemin)) ? acceptes : refuses).push(c);
+  }
+  if (refuses.length) {
+    $("bloc-ignores").hidden = false; $("carte-file").hidden = false;
+    for (const c of refuses) {
+      const li = el("li"), l = el("div", "ligne");
+      l.append(el("span", "nom", c.chemin), el("span", "etat err", t("formatRefuse")));
+      li.append(l); $("liste-ignores").append(li);
+    }
+    $("titre-ignores").textContent = t("ignores", $("liste-ignores").children.length);
+  }
+  if (!acceptes.length) return;
+  // Espace libre : somme de ce qui reste à envoyer
+  const besoin = acceptes.reduce((s, c) => s + c.fichier.size, 0) +
+    file.filter(x => x.etat === "attente").reduce((s, x) => s + x.fichier.size, 0);
+  if (besoin > infos.libre && !confirm(t("espace", taille(besoin), taille(infos.libre)))) return;
+  // Nouvelle série : on efface les lignes terminées
+  if (!enCours && !file.some(x => x.etat === "attente")) { file = []; $("liste-file").textContent = ""; }
+  for (const c of acceptes) {
+    const item = { ...c, etat: "attente", envoye: 0 };
+    const li = el("li"), l = el("div", "ligne");
+    item.etatEl = el("span", "etat", t("attente"));
+    item.barre = el("i");
+    const b = el("div", "barre"); b.append(item.barre);
+    l.append(el("span", "nom", c.chemin), item.etatEl); li.append(l, b);
+    item.li = li; file.push(item); $("liste-file").append(li);
+  }
+  $("carte-file").hidden = false;
+  resume(); suivant();
+}
+
+// Glisser-déposer
+const depot = $("depot");
+["dragenter", "dragover"].forEach(ev => depot.addEventListener(ev, e => { e.preventDefault(); depot.classList.add("survol"); }));
+["dragleave", "drop"].forEach(ev => depot.addEventListener(ev, () => depot.classList.remove("survol")));
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => e.preventDefault());
+depot.addEventListener("drop", async e => {
+  e.preventDefault();
+  const items = [...(e.dataTransfer.items || [])];
+  const entrees = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  const liste = [];
+  if (entrees.length) { for (const en of entrees) { try { await parcourir(en, liste); } catch (er) { console.error(er); } } }
+  else for (const f of e.dataTransfer.files) liste.push({ fichier: f, chemin: f.name });
+  ajouter(liste);
+});
+// Boutons
+$("btn-fichiers").onclick = () => $("in-fichiers").click();
+$("btn-dossier").onclick = () => $("in-dossier").click();
+$("in-fichiers").onchange = e => { ajouter([...e.target.files].map(f => ({ fichier: f, chemin: f.name }))); e.target.value = ""; };
+$("in-dossier").onchange = e => { ajouter([...e.target.files].map(f => ({ fichier: f, chemin: f.webkitRelativePath || f.name }))); e.target.value = ""; };
+
+// --- File d'envoi (un fichier à la fois) ---
+function etat(item, etat, texte, cls) {
+  item.etat = etat; item.etatEl.textContent = texte; item.etatEl.className = "etat " + (cls || "");
+}
+function resume() {
+  const actifs = file.filter(x => x.etat !== "annule");
+  const faits = actifs.filter(x => x.etat === "termine" || x.etat === "erreur").length;
+  const total = actifs.reduce((s, x) => s + x.fichier.size, 0);
+  const envoye = actifs.reduce((s, x) => s + (x.etat === "termine" ? x.fichier.size : x.envoye), 0);
+  $("resume").textContent = t("resume", faits, actifs.length, taille(envoye), taille(total));
+  $("barre-globale").style.width = (total ? envoye / total * 100 : 0) + "%";
+  $("annuler").disabled = !enCours && !file.some(x => x.etat === "attente");
+  $("vider").disabled = !file.some(x => ["termine", "erreur", "annule"].includes(x.etat)) && !$("liste-ignores").children.length;
+}
+function suivant() {
+  if (enCours) return;
+  const item = file.find(x => x.etat === "attente");
+  if (!item) { resume(); return; }
+  enCours = item;
+  etat(item, "envoi", "0 %");
+  const xhr = xhrCourant = new XMLHttpRequest();
+  xhr.open("PUT", url(item.chemin));
+  xhr.withCredentials = true;
+  xhr.upload.onprogress = e => {
+    if (!e.lengthComputable) return;
+    item.envoye = e.loaded; const p = Math.floor(e.loaded / e.total * 100);
+    item.barre.style.width = p + "%"; item.etatEl.textContent = p + " %"; resume();
+  };
+  const fin = () => { enCours = null; xhrCourant = null; resume(); };
+  xhr.onload = () => {
+    fin();
+    if (xhr.status === 201 || xhr.status === 200 || xhr.status === 204) {
+      etat(item, "termine", t("termine"), "ok"); item.barre.style.width = "100%"; resume();
+      chargerFichiers(); suivant();
+    } else if (xhr.status === 401) {
+      etat(item, "attente", t("attente")); afficherCode();   // reprendra après le code
+    } else {
+      const raison = TEXTES[LANGUE]["e" + xhr.status] || "HTTP " + xhr.status;
+      etat(item, "erreur", t("erreur") + " : " + raison, "err"); resume(); suivant();
+    }
+  };
+  xhr.onerror = () => { fin(); etat(item, "erreur", t("erreur") + " : " + t("eReseau"), "err"); afficherReseau(); };
+  xhr.onabort = () => { fin(); etat(item, "annule", t("annule"), "err"); };
+  xhr.send(item.fichier);
+}
+$("annuler").onclick = () => {
+  file.filter(x => x.etat === "attente").forEach(x => { etat(x, "annule", t("annule"), "err"); });
+  if (xhrCourant) xhrCourant.abort();
+  resume(); chargerFichiers();
+};
+// Vider la liste : lignes terminées, en erreur ou annulées retirées (l'envoi en cours et la file restent).
+$("vider").onclick = () => {
+  file = file.filter(x => { const fini = ["termine", "erreur", "annule"].includes(x.etat); if (fini) x.li.remove(); return !fini; });
+  if (!file.length) { $("carte-file").hidden = true; $("liste-ignores").textContent = ""; $("bloc-ignores").hidden = true; }
+  resume();
+};
+// Avertir avant de quitter pendant un envoi
+window.addEventListener("beforeunload", e => {
+  if (enCours || file.some(x => x.etat === "attente")) { e.preventDefault(); e.returnValue = t("quitter"); return t("quitter"); }
+});
+
+// --- Fichiers déjà dans l'app ---
+async function chargerFichiers() {
+  try {
+    const r = await api("GET", "/api/fichiers");
+    if (!r.ok) return;
+    const d = await r.json();
+    majLibre(d.libre);
+    afficherArbre(d.fichiers || []);
+    // Après un 401, la file reprend une fois reconnecté
+    suivant();
+  } catch (e) { /* 401 ou réseau : déjà affiché */ }
+}
+// Construit l'arbre {dossiers:{}, fichiers:[], n, taille}
+function construire(fichiers) {
+  const racine = { dossiers: {}, fichiers: [], n: 0, taille: 0, chemin: "" };
+  for (const f of fichiers) {
+    const parts = f.chemin.split("/"); let noeud = racine;
+    noeud.n++; noeud.taille += f.taille;
+    for (const p of parts.slice(0, -1)) {
+      noeud = noeud.dossiers[p] ||= { dossiers: {}, fichiers: [], n: 0, taille: 0, chemin: (noeud.chemin ? noeud.chemin + "/" : "") + p };
+      noeud.n++; noeud.taille += f.taille;
+    }
+    noeud.fichiers.push({ ...f, nom: parts[parts.length - 1] });
+  }
+  return racine;
+}
+const tri = (a, b) => a.localeCompare(b, LANGUE, { numeric: true, sensitivity: "base" });
+function boutonSuppr(chemin, question) {
+  const b = el("button", "mini", t("supprimer"));
+  b.type = "button";
+  b.onclick = async e => {
+    e.preventDefault(); e.stopPropagation();
+    if (!confirm(question)) return;
+    try { await api("DELETE", url(chemin)); } catch (er) { return; }
+    chargerFichiers();
+  };
+  return b;
+}
+function rendre(noeud, parent) {
+  for (const nom of Object.keys(noeud.dossiers).sort(tri)) {
+    const d = noeud.dossiers[nom], det = el("details"), sum = el("summary");
+    det.open = !fermes.has(d.chemin);
+    det.ontoggle = () => { det.open ? fermes.delete(d.chemin) : fermes.add(d.chemin); };
+    sum.append(el("span", "nom", nom), el("span", "taille", t("nbFichiers", d.n, taille(d.taille))),
+      boutonSuppr(d.chemin, t("confDossier", d.chemin, d.n)));
+    det.append(sum); rendre(d, det); parent.append(det);
+  }
+  for (const f of noeud.fichiers.sort((a, b) => tri(a.nom, b.nom))) {
+    const ligne = el("div", "fic");
+    ligne.append(el("span", "nom", f.nom), el("span", "taille", taille(f.taille)), boutonSuppr(f.chemin, t("confFichier", f.chemin)));
+    parent.append(ligne);
+  }
+}
+function afficherArbre(fichiers) {
+  const arbre = $("arbre"), racine = construire(fichiers);
+  arbre.textContent = "";
+  $("total-app").textContent = fichiers.length ? t("nbFichiers", racine.n, taille(racine.taille)) : "";
+  if (!fichiers.length) { arbre.append(el("p", "muted", t("vide"))); return; }
+  rendre(racine, arbre);
+}
+
+charger();
+</script>
+</body>
+</html>
